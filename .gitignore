@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-standalone/
+.tmp-standalone-*/
+milestone/
+*.log
+.DS_Store
+Thumbs.db
+

@@ -1,0 +1,627 @@
+import {
+  bindDelegatedPrismSpotlights,
+  createToastStackController,
+  getOpticalConfig,
+  initAllOpticalSegmentedControls,
+  initOpticalEngine,
+  initOpticalScrollArea,
+  setOpticalConfig,
+  subscribeOpticalConfig,
+  type OpticalTheme,
+} from '../src/core/optical-engine';
+
+initOpticalEngine({ injectSvgFilter: true });
+bindDelegatedPrismSpotlights();
+
+const toastStackEl = document.getElementById('optical-toast-stack');
+const toasts = toastStackEl
+  ? createToastStackController(toastStackEl, {
+      closeLabel: '关闭通知',
+      regionLabel: '实验室通知',
+    })
+  : null;
+
+const exportScrollRoot = document.getElementById('export-scroll-root');
+const exportScrollCtrl = exportScrollRoot ? initOpticalScrollArea(exportScrollRoot) : null;
+
+/* ============================================================================
+   1. VOLUMETRIC DIRECTIONAL PRISM ENGINE (WebGL Shader + 2D Fallback)
+      - Respects prefers-reduced-motion & data-optical-reduced (renders 1 static
+        frame and stops rAF idle burn)
+      - Only mutates liveDirReadout DOM when string actually changes
+   ============================================================================ */
+const prismCanvas = document.getElementById('prism-canvas') as HTMLCanvasElement | null;
+const heroEl = document.getElementById('hero');
+const prismStage = document.getElementById('prism-stage');
+const liveDirReadout = document.getElementById('live-dir-readout');
+
+const lightState = {
+  mouseActive: false,
+  mouseInfluence: 0,
+  mouseDirX: 0.866,
+  mouseDirY: 0.5,
+  curDirX: 0.866,
+  curDirY: 0.5,
+  wL: 0.25,
+  wR: 0.85,
+  wB: 0.22,
+};
+
+let lastReadoutText = '';
+
+function setReadout(text: string) {
+  if (!liveDirReadout || text === lastReadoutText) return;
+  lastReadoutText = text;
+  liveDirReadout.textContent = text;
+}
+
+if (heroEl && prismCanvas) {
+  heroEl.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType === 'touch') return;
+      const rect = prismCanvas.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.52;
+      const dx = e.clientX - cx;
+      const dy = -(e.clientY - cy);
+      const len = Math.hypot(dx, dy);
+      if (len > 8) {
+        lightState.mouseDirX = dx / len;
+        lightState.mouseDirY = dy / len;
+        lightState.mouseActive = true;
+      }
+    },
+    { passive: true }
+  );
+  heroEl.addEventListener('pointerleave', () => {
+    lightState.mouseActive = false;
+  });
+}
+
+const themeBgRGB: Record<OpticalTheme, [number, number, number]> = {
+  oled: [0.0, 0.0, 0.0],
+  white: [0.9686, 0.9725, 0.9804],
+  'deep-cyan': [0.0078, 0.0392, 0.0588],
+};
+const themeCodeMap: Record<OpticalTheme, number> = { oled: 0.0, white: 1.0, 'deep-cyan': 2.0 };
+
+let gl: WebGLRenderingContext | null = null;
+let glProgram: WebGLProgram | null = null;
+let glUniforms: {
+  res: WebGLUniformLocation | null;
+  time: WebGLUniformLocation | null;
+  weights: WebGLUniformLocation | null;
+  bg: WebGLUniformLocation | null;
+  theme: WebGLUniformLocation | null;
+  apo: WebGLUniformLocation | null;
+} | null = null;
+
+if (prismCanvas) {
+  try {
+    gl = prismCanvas.getContext('webgl', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      preserveDrawingBuffer: false,
+    });
+  } catch {
+    gl = null;
+  }
+}
+
+if (gl) {
+  const vsSrc = `attribute vec2 a_pos; void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }`;
+  const fsSrc = `
+    precision highp float;
+    uniform vec2  u_res;
+    uniform float u_time;
+    uniform vec3  u_weights;
+    uniform vec3  u_bg;
+    uniform float u_theme;
+    uniform float u_apo;
+
+    vec2 segInfo(vec2 p, vec2 a, vec2 b) {
+      vec2 pa = p - a;
+      vec2 ba = b - a;
+      float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+      return vec2(length(pa - ba * h), h);
+    }
+
+    float hash12(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
+
+    void main() {
+      float scale = min(u_res.x, u_res.y);
+      vec2 p = (gl_FragCoord.xy - 0.5 * u_res) / scale;
+      p.y += 0.035;
+
+      float R = 0.235;
+      vec2 A = vec2(0.0, R);
+      vec2 B = vec2(-0.8660254 * R, -0.5 * R);
+      vec2 C = vec2( 0.8660254 * R, -0.5 * R);
+
+      vec2 nL = vec2(-0.8660254,  0.5);
+      vec2 nR = vec2( 0.8660254,  0.5);
+      vec2 nB = vec2( 0.0,       -1.0);
+
+      float dL = dot(p - A, nL);
+      float dR = dot(p - A, nR);
+      float dB = dot(p - B, nB);
+
+      float aa = 1.6 / scale;
+      float triSdf = max(max(dL, dR), dB);
+      float outside = smoothstep(-aa, aa, triSdf);
+
+      vec2 infoL = segInfo(p, A, B);
+      vec2 infoR = segInfo(p, A, C);
+      vec2 infoB = segInfo(p, B, C);
+
+      float sL = infoL.x; float tL = infoL.y;
+      float sR = infoR.x; float tR = infoR.y;
+      float sB = infoB.x; float tB = infoB.y;
+
+      float coneL = smoothstep(-0.002 - 0.085 * sL, 0.008 + 0.19 * sL, dL);
+      float coneR = smoothstep(-0.002 - 0.085 * sR, 0.008 + 0.19 * sR, dR);
+      float coneB = smoothstep(-0.002 - 0.085 * sB, 0.008 + 0.19 * sB, dB);
+
+      float wL = u_weights.x;
+      float wR = u_weights.y;
+      float wB = u_weights.z;
+
+      float drift = 0.07 * sin(u_time * 0.65);
+      float pL = clamp(tL + drift, 0.0, 1.0);
+      float pR = clamp(tR - drift, 0.0, 1.0);
+      float pB = clamp(tB + 0.06 * cos(u_time * 0.55), 0.0, 1.0);
+
+      vec3 colL; vec3 colR; vec3 colB;
+      if (u_theme < 0.5) {
+        colL = mix(vec3(0.68, 0.22, 0.72), vec3(0.98, 0.34, 0.58), smoothstep(0.0, 0.62, pL));
+        colL = mix(colL, vec3(0.98, 0.64, 0.66), smoothstep(0.62, 1.0, pL));
+        colR = mix(vec3(0.76, 0.44, 0.98), vec3(0.24, 0.56, 0.98), smoothstep(0.0, 0.62, pR));
+        colR = mix(colR, vec3(0.32, 0.84, 0.98), smoothstep(0.62, 1.0, pR));
+        colB = mix(vec3(0.95, 0.62, 0.72), vec3(0.32, 0.86, 0.68), smoothstep(0.0, 0.50, pB));
+        colB = mix(colB, vec3(0.28, 0.78, 0.96), smoothstep(0.50, 1.0, pB));
+      } else if (u_theme > 1.5) {
+        colL = mix(vec3(0.54, 0.36, 0.96), vec3(0.30, 0.64, 0.98), smoothstep(0.0, 1.0, pL));
+        colR = mix(vec3(0.22, 0.78, 0.98), vec3(0.56, 0.94, 0.98), smoothstep(0.0, 1.0, pR));
+        colB = mix(vec3(0.18, 0.84, 0.76), vec3(0.22, 0.76, 0.96), smoothstep(0.0, 1.0, pB));
+      } else {
+        colL = mix(vec3(0.78, 0.16, 0.54), vec3(0.94, 0.26, 0.48), pL);
+        colR = mix(vec3(0.46, 0.26, 0.92), vec3(0.02, 0.54, 0.90), pR);
+        colB = mix(vec3(0.90, 0.36, 0.58), vec3(0.02, 0.66, 0.54), smoothstep(0.0, 0.55, pB));
+        colB = mix(colB, vec3(0.02, 0.58, 0.88), smoothstep(0.55, 1.0, pB));
+      }
+
+      if (u_apo > 0.5) {
+        vec3 mono = (u_theme > 1.5) ? vec3(0.68, 0.92, 0.98) : ((u_theme > 0.5 && u_theme < 1.5) ? vec3(0.22, 0.27, 0.36) : vec3(0.92, 0.94, 0.98));
+        colL = mono; colR = mono; colB = mono;
+      }
+
+      float eL_rim  = exp(-sL * 40.0) * (0.14 + 0.86 * wL) * smoothstep(-0.002, 0.007, dL);
+      float eL_mid  = exp(-sL * 10.5) * (0.04 + 0.64 * pow(wL, 1.25)) * coneL;
+      float eL_beam = exp(-sL * 3.3)  * (0.01 + 0.48 * pow(wL, 1.75)) * coneL;
+
+      float eR_rim  = exp(-sR * 40.0) * (0.14 + 0.86 * wR) * smoothstep(-0.002, 0.007, dR);
+      float eR_mid  = exp(-sR * 10.5) * (0.04 + 0.64 * pow(wR, 1.25)) * coneR;
+      float eR_beam = exp(-sR * 3.3)  * (0.01 + 0.48 * pow(wR, 1.75)) * coneR;
+
+      float eB_rim  = exp(-sB * 40.0) * (0.12 + 0.86 * wB) * smoothstep(-0.002, 0.007, dB);
+      float eB_mid  = exp(-sB * 10.5) * (0.04 + 0.62 * pow(wB, 1.25)) * coneB;
+      float eB_beam = exp(-sB * 3.3)  * (0.01 + 0.46 * pow(wB, 1.75)) * coneB;
+
+      vec3 outCol;
+      float energy = 0.0;
+
+      if (u_theme > 0.5 && u_theme < 1.5) {
+        vec3 triInterior = vec3(1.0, 1.0, 1.0);
+        float totL = clamp(eL_rim * 0.65 + eL_mid * 0.62 + eL_beam * 0.44, 0.0, 1.0);
+        float totR = clamp(eR_rim * 0.65 + eR_mid * 0.62 + eR_beam * 0.44, 0.0, 1.0);
+        float totB = clamp(eB_rim * 0.65 + eB_mid * 0.62 + eB_beam * 0.44, 0.0, 1.0);
+
+        float mult = (u_apo > 0.5) ? 0.26 : 0.48;
+        vec3 wash = u_bg;
+        wash = mix(wash, colL, totL * mult);
+        wash = mix(wash, colR, totR * mult);
+        wash = mix(wash, colB, totB * mult);
+
+        float edgeSoft = exp(-triSdf * 55.0) * 0.075;
+        wash -= vec3(edgeSoft);
+
+        energy = clamp(totL + totR + totB, 0.0, 1.0);
+        outCol = mix(triInterior, wash, outside);
+      } else {
+        vec3 accum = vec3(0.0);
+        vec3 hotWhite = (u_theme > 1.5) ? vec3(0.90, 0.98, 1.0) : vec3(1.0, 0.99, 1.0);
+
+        accum += colL * (eL_mid + eL_beam) + mix(colL, hotWhite, 0.62) * eL_rim;
+        accum += colR * (eR_mid + eR_beam) + mix(colR, hotWhite, 0.62) * eR_rim;
+        accum += colB * (eB_mid + eB_beam) + mix(colB, hotWhite, 0.62) * eB_rim;
+
+        accum = 1.0 - exp(-accum * 1.12);
+        energy = clamp(max(accum.r, max(accum.g, accum.b)), 0.0, 1.0);
+        outCol = u_bg + accum * outside;
+      }
+
+      float grain = (hash12(gl_FragCoord.xy + fract(u_time) * 19.0) - 0.5) * 0.032 * smoothstep(0.01, 0.25, energy) * outside;
+      outCol = clamp(outCol + vec3(grain), 0.0, 1.0);
+      gl_FragColor = vec4(outCol, 1.0);
+    }
+  `;
+
+  const compileShader = (ctx: WebGLRenderingContext, type: number, src: string) => {
+    const s = ctx.createShader(type);
+    if (!s) return null;
+    ctx.shaderSource(s, src);
+    ctx.compileShader(s);
+    if (!ctx.getShaderParameter(s, ctx.COMPILE_STATUS)) {
+      ctx.deleteShader(s);
+      return null;
+    }
+    return s;
+  };
+
+  const vs = compileShader(gl, gl.VERTEX_SHADER, vsSrc);
+  const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSrc);
+  if (vs && fs) {
+    glProgram = gl.createProgram();
+    if (glProgram) {
+      gl.attachShader(glProgram, vs);
+      gl.attachShader(glProgram, fs);
+      gl.linkProgram(glProgram);
+      if (gl.getProgramParameter(glProgram, gl.LINK_STATUS)) {
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(glProgram, 'a_pos');
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+        glUniforms = {
+          res: gl.getUniformLocation(glProgram, 'u_res'),
+          time: gl.getUniformLocation(glProgram, 'u_time'),
+          weights: gl.getUniformLocation(glProgram, 'u_weights'),
+          bg: gl.getUniformLocation(glProgram, 'u_bg'),
+          theme: gl.getUniformLocation(glProgram, 'u_theme'),
+          apo: gl.getUniformLocation(glProgram, 'u_apo'),
+        };
+      } else {
+        gl = null;
+      }
+    }
+  } else {
+    gl = null;
+  }
+}
+
+const ctx2d = !gl && prismCanvas ? prismCanvas.getContext('2d') : null;
+const mediaReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+let startTs = performance.now();
+let pausedAt: number | null = null;
+let prismRafId: number | null = null;
+let isStageVisible = true;
+
+function isStaticMode(): boolean {
+  return mediaReduced.matches || getOpticalConfig().reduced;
+}
+
+function resizePrismCanvas() {
+  if (!prismCanvas) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(300, Math.round(prismCanvas.clientWidth * dpr));
+  const h = Math.max(240, Math.round(prismCanvas.clientHeight * dpr));
+  if (prismCanvas.width !== w || prismCanvas.height !== h) {
+    prismCanvas.width = w;
+    prismCanvas.height = h;
+    if (gl) gl.viewport(0, 0, w, h);
+  }
+}
+
+function drawFrame(now: number) {
+  if (!prismCanvas) return;
+  const cfg = getOpticalConfig();
+  const staticMode = isStaticMode();
+  const t = staticMode ? 1.2 : (now - startTs) * 0.001;
+  const isAmbientOn = cfg.ambient === 'on';
+
+  const targetInf = !staticMode && lightState.mouseActive ? 1.0 : 0.0;
+  lightState.mouseInfluence += (targetInf - lightState.mouseInfluence) * 0.065;
+
+  const autoAngle = t * 0.36 - 0.5;
+  const autoX = Math.cos(autoAngle);
+  const autoY = Math.sin(autoAngle);
+
+  const targetX = autoX * (1 - lightState.mouseInfluence * 0.95) + lightState.mouseDirX * (lightState.mouseInfluence * 0.95);
+  const targetY = autoY * (1 - lightState.mouseInfluence * 0.95) + lightState.mouseDirY * (lightState.mouseInfluence * 0.95);
+  lightState.curDirX += (targetX - lightState.curDirX) * 0.09;
+  lightState.curDirY += (targetY - lightState.curDirY) * 0.09;
+  const nLen = Math.hypot(lightState.curDirX, lightState.curDirY) || 1;
+  const dx = lightState.curDirX / nLen;
+  const dy = lightState.curDirY / nLen;
+
+  const globalBreath = 0.80 + 0.20 * Math.sin(t * 1.2);
+  const bL = 0.90 + 0.10 * Math.sin(t * 1.0);
+  const bR = 0.90 + 0.10 * Math.sin(t * 1.0 + 2.09);
+  const bB = 0.90 + 0.10 * Math.sin(t * 1.0 + 4.18);
+
+  const aL = Math.max(0, dx * -0.8660254 + dy * 0.5);
+  const aR = Math.max(0, dx * 0.8660254 + dy * 0.5);
+  const aB = Math.max(0, dy * -1.0);
+
+  const ambientGain = isAmbientOn ? 0.68 : 0.14;
+  const boost = ambientGain + (1.58 - ambientGain) * lightState.mouseInfluence;
+  const baseFloor = isAmbientOn ? 0.07 : 0.02;
+
+  lightState.wL = (baseFloor + Math.pow(aL, 1.6) * boost) * globalBreath * bL;
+  lightState.wR = (baseFloor + Math.pow(aR, 1.6) * boost) * globalBreath * bR;
+  lightState.wB = (baseFloor + Math.pow(aB, 1.6) * boost) * globalBreath * bB;
+
+  if (staticMode) {
+    setReadout('REDUCED MOTION · STATIC FRAME');
+  } else if (lightState.mouseInfluence > 0.25) {
+    const dom =
+      lightState.wL >= lightState.wR && lightState.wL >= lightState.wB
+        ? 'LEFT EDGE BOOST'
+        : lightState.wR >= lightState.wB
+          ? 'RIGHT EDGE BOOST'
+          : 'BOTTOM EDGE BOOST';
+    setReadout(`${dom} · ${(globalBreath * 100).toFixed(0)}%`);
+  } else {
+    setReadout(
+      isAmbientOn
+        ? `RESTRAINED FLOW · ${(globalBreath * 100).toFixed(0)}%`
+        : 'AMBIENT OFF · HOVER TO BLOOM'
+    );
+  }
+
+  if (gl && glProgram && glUniforms) {
+    const bg = themeBgRGB[cfg.theme];
+    gl.useProgram(glProgram);
+    gl.uniform2f(glUniforms.res, prismCanvas.width, prismCanvas.height);
+    gl.uniform1f(glUniforms.time, t);
+    gl.uniform3f(glUniforms.weights, lightState.wL, lightState.wR, lightState.wB);
+    gl.uniform3f(glUniforms.bg, bg[0], bg[1], bg[2]);
+    gl.uniform1f(glUniforms.theme, themeCodeMap[cfg.theme]);
+    gl.uniform1f(glUniforms.apo, cfg.prism === 'apo' ? 1.0 : 0.0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  } else if (ctx2d) {
+    const w = prismCanvas.width;
+    const h = prismCanvas.height;
+    const bgHex = cfg.theme === 'white' ? '#f7f8fa' : cfg.theme === 'deep-cyan' ? '#020a0f' : '#000000';
+    ctx2d.fillStyle = bgHex;
+    ctx2d.fillRect(0, 0, w, h);
+    const cx = w * 0.5;
+    const cy = h * 0.535;
+    const r = Math.min(w, h) * 0.235;
+    ctx2d.beginPath();
+    ctx2d.moveTo(cx, cy - r);
+    ctx2d.lineTo(cx + 0.866 * r, cy + 0.5 * r);
+    ctx2d.lineTo(cx - 0.866 * r, cy + 0.5 * r);
+    ctx2d.closePath();
+    ctx2d.fillStyle = cfg.theme === 'white' ? '#ffffff' : bgHex;
+    ctx2d.fill();
+  }
+}
+
+function sleepPrismLoop() {
+  if (prismRafId !== null) {
+    cancelAnimationFrame(prismRafId);
+    prismRafId = null;
+  }
+  if (pausedAt === null) pausedAt = performance.now();
+}
+
+function tickPrism(now: number) {
+  prismRafId = null;
+  if (!isStageVisible || document.hidden) {
+    if (pausedAt === null) pausedAt = now;
+    return;
+  }
+  drawFrame(now);
+  // Stop rAF loop completely in reduced-motion mode (zero idle GPU burn)
+  if (!isStaticMode()) {
+    prismRafId = requestAnimationFrame(tickPrism);
+  }
+}
+
+function wakePrismLoop() {
+  if (!isStageVisible || document.hidden) return;
+  if (isStaticMode()) {
+    sleepPrismLoop();
+    drawFrame(performance.now());
+    return;
+  }
+  if (prismRafId !== null) return;
+  if (pausedAt !== null) {
+    startTs += performance.now() - pausedAt;
+    pausedAt = null;
+  }
+  prismRafId = requestAnimationFrame(tickPrism);
+}
+
+resizePrismCanvas();
+window.addEventListener('resize', () => {
+  resizePrismCanvas();
+  if (isStaticMode()) drawFrame(performance.now());
+});
+mediaReduced.addEventListener('change', wakePrismLoop);
+
+if (prismStage && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver(
+    (entries) => {
+      isStageVisible = entries[0]?.isIntersecting ?? true;
+      if (isStageVisible && !document.hidden) wakePrismLoop();
+      else sleepPrismLoop();
+    },
+    { threshold: 0.02 }
+  );
+  io.observe(prismStage);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) sleepPrismLoop();
+  else wakePrismLoop();
+});
+wakePrismLoop();
+
+/* ============================================================================
+   2. CONTROLS, LIVE SWATCHES & TRUE COMPUTED TOKENS EXPORTER
+   ============================================================================ */
+const themeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]'));
+const labAmbientBtn = document.getElementById('lab-ambient-btn');
+const labApoBtn = document.getElementById('lab-apo-btn');
+const labFontBtn = document.getElementById('lab-font-btn');
+const swatchGrid = document.getElementById('swatch-grid');
+const fontStackReadout = document.getElementById('font-stack-readout');
+const tokensExportCode = document.getElementById('tokens-export-code');
+const copyTokensBtn = document.getElementById('copy-tokens-btn');
+
+const SWATCH_TOKENS = [
+  { name: 'Canvas', token: '--opt-canvas', desc: 'Z0 主画布底色' },
+  { name: 'Surface 1', token: '--opt-surface-1', desc: 'Z1 容器实色层' },
+  { name: 'Surface 2', token: '--opt-surface-2', desc: 'Z2 聚焦/浮起实色层' },
+  { name: 'Surface 3', token: '--opt-surface-3', desc: 'Z3 嵌套/骨架实色层' },
+];
+
+const EXPORT_TOKEN_LIST = [
+  '--opt-canvas',
+  '--opt-surface-1',
+  '--opt-surface-2',
+  '--opt-surface-3',
+  '--opt-text-primary',
+  '--opt-text-secondary',
+  '--opt-text-muted',
+  '--opt-text-subtle',
+  '--opt-divider',
+  '--opt-status-info',
+  '--opt-status-success',
+  '--opt-status-warning',
+  '--opt-status-danger',
+  '--opt-ca-intensity',
+];
+
+function buildExportSnippet(): string {
+  const cfg = getOpticalConfig();
+  const styles = getComputedStyle(document.documentElement);
+  const lines = EXPORT_TOKEN_LIST.map((tok) => {
+    const val = styles.getPropertyValue(tok).trim();
+    return `  ${tok}: ${val};`;
+  });
+
+  return [
+    `<!-- HTML 4D Attributes (Single Source of Truth) -->`,
+    `<html data-theme="${cfg.theme}" data-prism="${cfg.prism}" data-ambient="${cfg.ambient}" data-font="${cfg.font}">`,
+    ``,
+    `/* Computed Core Tokens for [data-theme="${cfg.theme}"] */`,
+    `:root {`,
+    ...lines,
+    `}`,
+  ].join('\n');
+}
+
+function renderSwatches() {
+  if (!swatchGrid) return;
+  const styles = getComputedStyle(document.documentElement);
+  swatchGrid.replaceChildren();
+
+  SWATCH_TOKENS.forEach((item) => {
+    const hex = styles.getPropertyValue(item.token).trim();
+    const card = document.createElement('div');
+    card.className = 'optical-prism prism-hover rounded-2xl bg-surface-1 p-4 space-y-3';
+
+    const preview = document.createElement('div');
+    preview.className = 'h-16 rounded-xl border border-divider';
+    preview.style.backgroundColor = `var(${item.token})`;
+
+    const meta = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'text-xs font-medium text-ink-primary flex items-center justify-between';
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = item.name;
+    const hexSpan = document.createElement('span');
+    hexSpan.className = 'font-mono text-[11px] text-ink-muted';
+    hexSpan.textContent = hex;
+    title.append(nameSpan, hexSpan);
+
+    const desc = document.createElement('div');
+    desc.className = 'text-[11px] text-ink-subtle mt-1';
+    desc.textContent = item.desc;
+
+    meta.append(title, desc);
+    card.append(preview, meta);
+    swatchGrid.appendChild(card);
+  });
+}
+
+function syncLabUI() {
+  const cfg = getOpticalConfig();
+
+  themeButtons.forEach((btn) => {
+    const active = btn.dataset.themeChoice === cfg.theme;
+    btn.setAttribute('aria-selected', String(active));
+  });
+
+  if (labAmbientBtn) labAmbientBtn.textContent = `Ambient: ${cfg.ambient.toUpperCase()}`;
+  if (labApoBtn) labApoBtn.textContent = `APO: ${cfg.prism === 'apo' ? 'ON' : 'OFF'}`;
+  if (labFontBtn) labFontBtn.textContent = cfg.font === 'inter' ? 'Inter' : 'Geist';
+  if (fontStackReadout) {
+    fontStackReadout.textContent =
+      cfg.font === 'inter' ? 'Inter + JetBrains Mono + CJK' : 'Geist + Geist Mono + CJK';
+  }
+
+  renderSwatches();
+  if (tokensExportCode) tokensExportCode.textContent = buildExportSnippet();
+  exportScrollCtrl?.update();
+  wakePrismLoop();
+}
+
+subscribeOpticalConfig(syncLabUI);
+syncLabUI();
+initAllOpticalSegmentedControls();
+
+themeButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setOpticalConfig({ theme: btn.dataset.themeChoice as OpticalTheme });
+  });
+});
+
+labAmbientBtn?.addEventListener('click', () => {
+  setOpticalConfig({ ambient: getOpticalConfig().ambient === 'on' ? 'off' : 'on' });
+});
+labApoBtn?.addEventListener('click', () => {
+  setOpticalConfig({ prism: getOpticalConfig().prism === 'apo' ? 'on' : 'apo' });
+});
+labFontBtn?.addEventListener('click', () => {
+  setOpticalConfig({ font: getOpticalConfig().font === 'geist' ? 'inter' : 'geist' });
+});
+
+document.querySelectorAll<HTMLTableRowElement>('[data-row-theme]').forEach((row) => {
+  const apply = () => {
+    const theme = row.dataset.rowTheme as OpticalTheme;
+    setOpticalConfig({ theme });
+    toasts?.push({ type: 'info', title: `已切换至 ${theme}`, description: 'WebGL 着色器与 Design Tokens 已实时同步' });
+  };
+  row.addEventListener('click', apply);
+  row.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      apply();
+    }
+  });
+});
+
+copyTokensBtn?.addEventListener('click', async () => {
+  const snippet = buildExportSnippet();
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(snippet);
+      toasts?.push({ type: 'success', title: 'Tokens 已复制', description: '已写入剪贴板，可直接粘贴至项目 CSS' });
+    } else {
+      throw new Error('Clipboard unavailable');
+    }
+  } catch {
+    toasts?.push({ type: 'warning', title: '剪贴板权限受限', description: '请在安全上下文下重试，或直接选中下方代码块复制' });
+  }
+});
+

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="oled" data-prism="on" data-ambient="on" data-font="geist">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vercel × Optical Lens v3.0 — Design System Hub</title>
+  <link rel="stylesheet" href="./preview/shared.css" />
+</head>
+<body class="min-h-screen bg-canvas text-ink-primary antialiased">
+  <div id="optical-viewport" class="min-h-screen flex flex-col">
+    <header class="optical-flat-nav">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <svg class="w-4 h-4 shrink-0 text-ink-primary" viewBox="0 0 76 65" fill="currentColor" aria-hidden="true">
+            <path d="M37.5274 0L75.0548 65H0L37.5274 0Z" />
+          </svg>
+          <span class="text-sm font-medium tracking-tight truncate">Optical Lens v3.0</span>
+        </div>
+
+        <div class="optical-seg-group bg-surface-1 gap-0.5" role="radiogroup" aria-label="Theme Switcher">
+          <button type="button" data-theme-btn="oled" class="optical-seg-tab px-2.5 py-1 text-xs font-medium cursor-pointer" aria-selected="true">OLED</button>
+          <button type="button" data-theme-btn="white" class="optical-seg-tab px-2.5 py-1 text-xs font-medium cursor-pointer" aria-selected="false">White</button>
+          <button type="button" data-theme-btn="deep-cyan" class="optical-seg-tab px-2.5 py-1 text-xs font-medium cursor-pointer" aria-selected="false">Deep Cyan</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-16 sm:py-24">
+      <div class="max-w-2xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-1 text-xs font-mono text-ink-muted mb-6">
+          <span class="w-1.5 h-1.5 rounded-full bg-status-success"></span>
+          SINGLE SOURCE OF TRUTH · TAILWIND V4 · SSR SAFE
+        </div>
+        <h1 class="optical-display-cjk text-3xl sm:text-5xl text-ink-primary mb-4">
+          Vercel × Optical Lens 前端模板
+        </h1>
+        <p class="text-sm sm:text-base text-ink-secondary leading-relaxed mb-10">
+          所有预览页均直接引用 <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-surface-2 text-ink-primary">src/core/optical-tokens.css</code> 与 <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-surface-2 text-ink-primary">src/core/optical-engine.ts</code>，零 CDN 依赖，同时支持打包为离线可双击单文件 HTML。
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <a href="./preview/component-kit.html" class="optical-prism prism-hover group block rounded-2xl bg-surface-1 p-6 transition-colors hover:bg-surface-2">
+          <div class="text-xs font-mono text-ink-subtle mb-3">01 // INTERACTIVE SHOWCASE</div>
+          <h2 class="text-lg font-medium text-ink-primary mb-2 optical-ca-text">Component Kit v3.0 →</h2>
+          <p class="text-sm text-ink-muted leading-relaxed">
+            完整展示 10 组光学交互组件：AI Prompt 输入框、APO 分段控件、增量动画堆叠 Toast、景深卡片、零灰化数据表、同色融出代码块、单色面积图、侧边抽屉与 ⌘K 命令面板。
+          </p>
+        </a>
+
+        <a href="./preview/theme-variants.html" class="optical-prism prism-hover group block rounded-2xl bg-surface-1 p-6 transition-colors hover:bg-surface-2">
+          <div class="text-xs font-mono text-ink-subtle mb-3">02 // OPTICS & SHADER LAB</div>
+          <h2 class="text-lg font-medium text-ink-primary mb-2 optical-ca-text">Theme & Optics Lab →</h2>
+          <p class="text-sm text-ink-muted leading-relaxed">
+            WebGL GLSL 体积光棱镜着色器、三主题明度标尺、中英字体对比、实时 4 维正交参数调节，以及与真实源码 100% 同步的 Tokens 导出预览。
+          </p>
+        </a>
+      </div>
+
+      <section class="mt-10 rounded-2xl bg-surface-1 p-6">
+        <div class="text-xs font-mono text-ink-subtle mb-3">QUICK COMMANDS</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
+          <div class="rounded-xl bg-surface-2 p-3.5">
+            <div class="text-ink-subtle mb-1">Dev Server</div>
+            <div class="text-ink-primary">npm run dev</div>
+          </div>
+          <div class="rounded-xl bg-surface-2 p-3.5">
+            <div class="text-ink-subtle mb-1">Tests & Typecheck</div>
+            <div class="text-ink-primary">npm test && npm run typecheck</div>
+          </div>
+          <div class="rounded-xl bg-surface-2 p-3.5">
+            <div class="text-ink-subtle mb-1">Offline Single-File HTML</div>
+            <div class="text-ink-primary">npm run build:standalone</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      initOpticalEngine,
+      setOpticalConfig,
+      bindDelegatedPrismSpotlights,
+      initAllOpticalSegmentedControls,
+      getOpticalConfig,
+    } from './src/core/optical-engine.ts';
+
+    initOpticalEngine({ injectSvgFilter: true });
+    bindDelegatedPrismSpotlights();
+
+    const btns = document.querySelectorAll('[data-theme-btn]');
+    const sync = () => {
+      const { theme } = getOpticalConfig();
+      btns.forEach((btn) => {
+        const active = btn.getAttribute('data-theme-btn') === theme;
+        btn.setAttribute('aria-selected', String(active));
+      });
+    };
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setOpticalConfig({ theme: btn.getAttribute('data-theme-btn') });
+        sync();
+      });
+    });
+    sync();
+    initAllOpticalSegmentedControls();
+  </script>
+</body>
+</html>
+

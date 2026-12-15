@@ -1,0 +1,78 @@
+{
+  "name": "@optical-lens/template",
+  "version": "3.0.0",
+  "description": "Vercel x Optical Lens — Production-ready multi-theme optical design system, framework-agnostic runtime engine, Tailwind v4/v3 presets, and React/Next.js adapter.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/lib/index.d.ts",
+      "import": "./dist/lib/index.js"
+    },
+    "./engine": {
+      "types": "./dist/lib/core/optical-engine.d.ts",
+      "import": "./dist/lib/core/optical-engine.js"
+    },
+    "./react": {
+      "types": "./dist/lib/react/index.d.ts",
+      "import": "./dist/lib/react/index.js"
+    },
+    "./tokens.css": "./src/core/optical-tokens.css",
+    "./tailwind-theme.css": "./src/core/tailwind-theme.css",
+    "./tailwind-v3-preset": {
+      "types": "./dist/lib/core/tailwind-v3-preset.d.ts",
+      "import": "./dist/lib/core/tailwind-v3-preset.js"
+    }
+  },
+  "files": [
+    "dist/lib",
+    "src/core/optical-tokens.css",
+    "src/core/tailwind-theme.css",
+    "DESIGN.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build:lib": "tsc -p tsconfig.build.json",
+    "build:site": "vite build",
+    "build:standalone:kit": "node scripts/build-standalone.mjs kit",
+    "build:standalone:themes": "node scripts/build-standalone.mjs themes",
+    "build:standalone": "npm run build:standalone:kit && npm run build:standalone:themes",
+    "build": "npm run typecheck && npm run build:lib && npm run build:site && npm run build:standalone"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^25.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.2.0",
+    "vite-plugin-singlefile": "^2.2.0",
+    "vitest": "^3.0.5"
+  }
+}
+
