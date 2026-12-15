@@ -141,10 +141,10 @@
     --opt-glass-shadow: 0 22px 50px -14px rgba(0, 0, 0, 0.86), 0 6px 18px -4px rgba(0, 0, 0, 0.56);
     --opt-glass-filter: blur(22px) saturate(185%) brightness(1.06);
     --opt-glass-filter-refract: url(#optical-refract) blur(10px) saturate(185%) brightness(1.06);
-    --opt-toast-glow-info: rgba(56, 189, 248, 0.16);
-    --opt-toast-glow-success: rgba(52, 211, 153, 0.16);
-    --opt-toast-glow-warning: rgba(251, 191, 36, 0.15);
-    --opt-toast-glow-danger: rgba(251, 113, 133, 0.17);
+    /* Borderless Edge-Tint Frosted Toast Tokens (Decoupled from Dialog Glass) */
+    --opt-toast-bg: rgba(34, 36, 44, 0.36);
+    --opt-toast-filter: blur(22px) saturate(210%) brightness(1.12);
+    --opt-toast-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.56);
     --opt-card-shadow: 0 28px 72px rgba(0, 0, 0, 0.92);
 
     /* Shallow Depth of Field Filters */
@@ -152,8 +152,6 @@
     --opt-dof-viewport-filter: blur(4px) brightness(0.42);
     --opt-dof-toast-1: blur(1.2px) brightness(0.60);
     --opt-dof-toast-2: blur(2.2px) brightness(0.40);
-    --opt-toast-depth-1: 0.78;
-    --opt-toast-depth-2: 0.56;
 
     /* Same-Color Progressive Blur Scrims & Melt Curtains */
     --opt-pb-scrim-top: linear-gradient(to bottom, rgba(0, 0, 0, 0.42) 0%, transparent 100%);
@@ -239,10 +237,10 @@
     --opt-glass-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.15), 0 4px 12px -4px rgba(15, 23, 42, 0.07);
     --opt-glass-filter: blur(22px) saturate(175%);
     --opt-glass-filter-refract: url(#optical-refract) blur(10px) saturate(175%);
-    --opt-toast-glow-info: rgba(0, 96, 223, 0.10);
-    --opt-toast-glow-success: rgba(4, 120, 87, 0.10);
-    --opt-toast-glow-warning: rgba(180, 83, 9, 0.10);
-    --opt-toast-glow-danger: rgba(190, 18, 60, 0.10);
+    --opt-toast-bg: rgba(255, 255, 255, 0.48);
+    /* Keep exact 3-function signature (blur/saturate/brightness) so Chromium smoothly interpolates backdrop-filter */
+    --opt-toast-filter: blur(22px) saturate(205%) brightness(1);
+    --opt-toast-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.13), 0 1px 4px rgba(15, 23, 42, 0.06);
     --opt-card-shadow: 0 24px 56px -16px rgba(15, 23, 42, 0.12);
 
     /* Prevents light cards from turning muddy gray when defocused */
@@ -250,8 +248,6 @@
     --opt-dof-viewport-filter: blur(4px) brightness(0.93) saturate(0.86);
     --opt-dof-toast-1: blur(1px) brightness(0.96);
     --opt-dof-toast-2: blur(2px) brightness(0.92);
-    --opt-toast-depth-1: 0.88;
-    --opt-toast-depth-2: 0.72;
 
     --opt-pb-scrim-top: linear-gradient(to bottom, rgba(247, 248, 250, 0.48) 0%, transparent 100%);
     --opt-pb-scrim-bot: linear-gradient(to top, rgba(247, 248, 250, 0.92) 0%, transparent 100%);
@@ -331,18 +327,15 @@
     --opt-glass-shadow: 0 22px 50px -14px rgba(0, 6, 12, 0.88), 0 6px 18px -4px rgba(0, 6, 12, 0.58);
     --opt-glass-filter: blur(22px) saturate(185%) brightness(1.06);
     --opt-glass-filter-refract: url(#optical-refract) blur(10px) saturate(185%) brightness(1.06);
-    --opt-toast-glow-info: rgba(56, 189, 248, 0.18);
-    --opt-toast-glow-success: rgba(52, 211, 153, 0.16);
-    --opt-toast-glow-warning: rgba(251, 191, 36, 0.15);
-    --opt-toast-glow-danger: rgba(251, 113, 133, 0.17);
+    --opt-toast-bg: rgba(14, 46, 66, 0.38);
+    --opt-toast-filter: blur(22px) saturate(210%) brightness(1.12);
+    --opt-toast-shadow: 0 10px 28px -10px rgba(0, 6, 12, 0.60);
     --opt-card-shadow: 0 28px 68px rgba(0, 6, 12, 0.90);
 
     --opt-dof-card-filter: blur(3px) brightness(0.46);
     --opt-dof-viewport-filter: blur(4px) brightness(0.42);
     --opt-dof-toast-1: blur(1.2px) brightness(0.58);
     --opt-dof-toast-2: blur(2.2px) brightness(0.38);
-    --opt-toast-depth-1: 0.78;
-    --opt-toast-depth-2: 0.56;
 
     --opt-pb-scrim-top: linear-gradient(to bottom, rgba(2, 10, 15, 0.45) 0%, transparent 100%);
     --opt-pb-scrim-bot: linear-gradient(to top, rgba(2, 10, 15, 0.90) 0%, transparent 100%);
@@ -834,9 +827,9 @@
     display: none;
   }
 
-  /* Directional 155deg Glass Refraction Rim (Seamless rounded corners, zero wireframe ring) */
-  .optical-liquid-glass:not(.prism-active):not(.prism-focus-within)::after,
-  html[data-ambient="off"] .optical-liquid-glass:not([data-invalid="true"])::after {
+  /* Directional 155deg Glass Refraction Rim for Dialogs (Toasts stay 100% borderless) */
+  .optical-liquid-glass:not(.optical-toast-item):not(.prism-active):not(.prism-focus-within)::after,
+  html[data-ambient="off"] .optical-liquid-glass:not(.optical-toast-item):not([data-invalid="true"])::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -952,105 +945,103 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 76px;
+    height: 64px;
     display: flex;
     align-items: flex-end;
-    padding-bottom: 10px;
+    padding-bottom: 8px;
     transform-origin: center bottom;
     transform: translate3d(0, var(--toast-y), 0) scale(var(--toast-scale));
-    /* IMPORTANT: Never add `will-change: opacity` or resting `opacity < 1` on the slot ancestor —
-       per CSS Filter Effects L2 that creates a Backdrop Root and disables child `backdrop-filter`. */
+    /* CRITICAL (CSS Filter Effects L2):
+       Never animate or set `opacity < 1` on `.optical-toast-slot` (even during entering/leaving!).
+       Any ancestor with `opacity < 1` creates a temporary Backdrop Root that completely disables
+       child `backdrop-filter` until the exact frame `opacity` hits `1.0`, causing a harsh pop/snap. */
     will-change: transform;
-    transition:
-      transform var(--opt-duration-normal) var(--opt-ease),
-      opacity 0.24s var(--opt-ease);
+    transition: transform var(--opt-duration-normal) var(--opt-ease);
   }
 
-  /* Pure GPU transform + opacity enter/leave (no filter: blur teardown, zero text snap) */
   .optical-toast-slot[data-state="entering"] {
-    opacity: 0;
-    transform: translate3d(0, calc(var(--toast-y) + 16px), 0) scale(0.96);
+    transform: translate3d(0, calc(var(--toast-y) + 14px), 0) scale(0.96);
   }
 
   .optical-toast-slot[data-state="leaving"] {
-    opacity: 0;
     pointer-events: none;
     transform: translate3d(-16px, var(--toast-y), 0) scale(calc(var(--toast-scale) * 0.96));
-    transition:
-      transform 0.26s var(--opt-ease),
-      opacity 0.20s var(--opt-ease);
+    transition: transform 0.26s var(--opt-ease);
   }
 
+  /* Borderless Flat Frosted Glass Toast (0px static border, continuous 0px -> 22px optical frost rack) */
   .optical-toast-item {
     width: 100%;
-    border-radius: var(--opt-radius-lg);
-    padding: 12px 16px;
+    border: 0;
+    border-radius: var(--opt-radius-md);
+    padding: 10px 14px;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
+    transition:
+      background-color var(--opt-duration-normal) var(--opt-ease),
+      -webkit-backdrop-filter var(--opt-duration-normal) var(--opt-ease),
+      backdrop-filter var(--opt-duration-normal) var(--opt-ease),
+      box-shadow var(--opt-duration-normal) var(--opt-ease);
   }
 
-  /* Keep moving stacked toasts on pure GPU backdrop-filter (avoid SVG displacement stutter during motion) */
+  .optical-toast-item.optical-liquid-glass,
   html.supports-svg-refract:not([data-optical-reduced="true"]) .optical-toast-item.optical-liquid-glass {
-    -webkit-backdrop-filter: var(--opt-glass-filter);
-    backdrop-filter: var(--opt-glass-filter);
+    background: var(--opt-toast-bg);
+    -webkit-backdrop-filter: var(--opt-toast-filter);
+    backdrop-filter: var(--opt-toast-filter);
+    box-shadow: var(--opt-toast-shadow);
   }
 
-  /* Tight Localized Semantic Glow hugging the status dot */
-  .optical-toast-item[data-type="info"] {
-    background-image:
-      radial-gradient(38px circle at 19px 21px, var(--opt-toast-glow-info) 0%, transparent 72%),
-      var(--opt-glass-bg);
+  /* Continuous optical frost entry & melt exit (slot stays opacity: 1, zero Backdrop Root snap) */
+  .optical-toast-slot[data-state="entering"] .optical-toast-item.optical-liquid-glass,
+  .optical-toast-slot[data-state="leaving"] .optical-toast-item.optical-liquid-glass,
+  html.supports-svg-refract:not([data-optical-reduced="true"]) .optical-toast-slot[data-state="entering"] .optical-toast-item.optical-liquid-glass,
+  html.supports-svg-refract:not([data-optical-reduced="true"]) .optical-toast-slot[data-state="leaving"] .optical-toast-item.optical-liquid-glass {
+    background-color: transparent;
+    -webkit-backdrop-filter: blur(0px) saturate(100%) brightness(1);
+    backdrop-filter: blur(0px) saturate(100%) brightness(1);
+    box-shadow: none;
   }
-  .optical-toast-item[data-type="success"] {
-    background-image:
-      radial-gradient(38px circle at 19px 21px, var(--opt-toast-glow-success) 0%, transparent 72%),
-      var(--opt-glass-bg);
-  }
-  .optical-toast-item[data-type="warning"] {
-    background-image:
-      radial-gradient(38px circle at 19px 21px, var(--opt-toast-glow-warning) 0%, transparent 72%),
-      var(--opt-glass-bg);
-  }
-  .optical-toast-item[data-type="error"] {
-    background-image:
-      radial-gradient(38px circle at 19px 21px, var(--opt-toast-glow-danger) 0%, transparent 72%),
-      var(--opt-glass-bg);
+
+  .optical-toast-slot[data-state="leaving"] .optical-toast-item.optical-liquid-glass {
+    transition:
+      background-color 0.22s var(--opt-ease),
+      -webkit-backdrop-filter 0.22s var(--opt-ease),
+      backdrop-filter 0.22s var(--opt-ease),
+      box-shadow 0.22s var(--opt-ease);
   }
 
   .optical-toast-body {
     display: flex;
-    align-items: flex-start;
-    gap: 10px;
+    align-items: center;
+    gap: 11px;
     min-width: 0;
     flex: 1;
     transition: opacity 0.24s var(--opt-ease);
   }
 
+  /* Flat 2px x 18px rounded semantic micro-bar (zero glow, crisp industrial precision) */
   .optical-toast-dot {
-    width: 6px;
-    height: 6px;
+    width: 2px;
+    height: 18px;
     border-radius: 9999px;
-    margin-top: 6px;
+    margin-top: 0;
     flex-shrink: 0;
     background-color: var(--opt-status-info);
   }
   .optical-toast-dot[data-type="info"] {
     background-color: var(--opt-status-info);
-    box-shadow: 0 0 6px 0 var(--opt-toast-glow-info);
   }
   .optical-toast-dot[data-type="success"] {
     background-color: var(--opt-status-success);
-    box-shadow: 0 0 6px 0 var(--opt-toast-glow-success);
   }
   .optical-toast-dot[data-type="warning"] {
     background-color: var(--opt-status-warning);
-    box-shadow: 0 0 6px 0 var(--opt-toast-glow-warning);
   }
   .optical-toast-dot[data-type="error"] {
     background-color: var(--opt-status-danger);
-    box-shadow: 0 0 6px 0 var(--opt-toast-glow-danger);
   }
 
   .optical-toast-content { min-width: 0; flex: 1; }
@@ -1104,12 +1095,12 @@
   }
   .optical-toast-slot[data-index="1"] {
     z-index: 20;
-    --toast-y: -11px;
+    --toast-y: -9px;
     --toast-scale: 0.95;
   }
   .optical-toast-slot[data-index="2"] {
     z-index: 10;
-    --toast-y: -21px;
+    --toast-y: -17px;
     --toast-scale: 0.90;
   }
 
@@ -1127,16 +1118,24 @@
     --toast-scale: 1;
   }
   .optical-toast-stack[data-expanded="true"] .optical-toast-slot[data-index="1"] {
-    --toast-y: -76px;
+    --toast-y: -64px;
     --toast-scale: 1;
   }
   .optical-toast-stack[data-expanded="true"] .optical-toast-slot[data-index="2"] {
-    --toast-y: -152px;
+    --toast-y: -128px;
     --toast-scale: 1;
   }
   .optical-toast-stack[data-expanded="true"] .optical-toast-body,
   .optical-toast-stack[data-expanded="true"] .optical-toast-close {
     opacity: 1;
+  }
+
+  /* Higher specificity than [data-expanded="true"] so dismissing while expanded still fades content smoothly */
+  .optical-toast-stack .optical-toast-slot[data-state="entering"] .optical-toast-body,
+  .optical-toast-stack .optical-toast-slot[data-state="entering"] .optical-toast-close,
+  .optical-toast-stack .optical-toast-slot[data-state="leaving"] .optical-toast-body,
+  .optical-toast-stack .optical-toast-slot[data-state="leaving"] .optical-toast-close {
+    opacity: 0;
   }
 
   /* --- Unified Floating Solid Drawer, Dialog & Backdrop --- */
@@ -1263,10 +1262,17 @@ html[data-optical-reduced="true"] .optical-pb-bottom {
   display: none;
 }
 
-html[data-optical-reduced="true"] .optical-liquid-glass {
+html[data-optical-reduced="true"] .optical-liquid-glass,
+html[data-optical-reduced="true"] .optical-toast-item.optical-liquid-glass {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background: var(--opt-surface-2);
+}
+
+html[data-optical-reduced="true"] .optical-toast-slot[data-state="entering"] .optical-toast-item.optical-liquid-glass,
+html[data-optical-reduced="true"] .optical-toast-slot[data-state="leaving"] .optical-toast-item.optical-liquid-glass {
+  background: transparent;
+  box-shadow: none;
 }
 
 html[data-optical-reduced="true"] .optical-flat-nav {
@@ -1292,7 +1298,8 @@ html[data-optical-reduced="true"] .optical-collapse-content {
     display: none;
   }
 
-  .optical-liquid-glass {
+  .optical-liquid-glass,
+  .optical-toast-item.optical-liquid-glass {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: var(--opt-surface-2);

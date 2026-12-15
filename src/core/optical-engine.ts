@@ -505,7 +505,7 @@ export function createToastStackController(
   options: OpticalToastOptions = {}
 ): OpticalToastController {
   const maxVisible = options.maxVisible ?? 3;
-  const slotHeight = options.slotHeight ?? 76;
+  const slotHeight = options.slotHeight ?? 64;
   const defaultTtlMs = options.defaultTtlMs ?? 4800;
   const closeLabel = options.closeLabel ?? 'Close notification';
   const regionLabel = options.regionLabel ?? 'Notifications';
@@ -533,7 +533,7 @@ export function createToastStackController(
     stackEl.setAttribute('data-expanded', hovered ? 'true' : 'false');
     stackEl.style.height = hovered
       ? `${count * slotHeight}px`
-      : `${slotHeight + (count - 1) * 11}px`;
+      : `${slotHeight + (count - 1) * 9}px`;
   }
 
   function syncIndices() {

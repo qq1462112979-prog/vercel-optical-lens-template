@@ -493,7 +493,6 @@ const labPrismText = document.getElementById('lab-prism-text');
 const labFontBtn = document.getElementById('lab-font-btn');
 const heroAmbientBtn = document.getElementById('hero-ambient-btn');
 const heroApoBtn = document.getElementById('hero-apo-btn');
-const themeStatusDesc = document.getElementById('theme-status-desc');
 const metaPrism = document.getElementById('meta-prism');
 const metaAmbient = document.getElementById('meta-ambient');
 const metaCanvas = document.getElementById('meta-canvas');
@@ -652,12 +651,6 @@ function syncLabUI() {
     heroApoBtn.textContent = cfg.prism === 'apo' ? '恢复彩色色散' : '切换 APO 单色';
   }
 
-  const prismDesc = cfg.prism === 'apo' ? 'APO 纯单色消色差' : '彩色色散棱镜';
-  const ambientDesc = cfg.ambient === 'on' ? '常驻流光开启' : '仅悬停聚焦显色';
-  if (themeStatusDesc) {
-    themeStatusDesc.textContent = `当前：${THEME_META[cfg.theme].label} · ${ambientDesc} · ${prismDesc}${cfg.reduced ? ' · 低功耗静止' : ''}`;
-  }
-
   if (metaPrism) {
     metaPrism.textContent = cfg.prism === 'apo' ? '单色棱镜 · APO' : '色散棱镜 · ON';
   }
@@ -774,7 +767,7 @@ document.getElementById('demo-btn-ghost')?.addEventListener('click', () => {
 });
 
 const labToastTypes: Array<{ type: 'info' | 'success' | 'warning' | 'error'; title: string; description: string }> = [
-  { type: 'info', title: '液态玻璃光学层已就绪', description: '高透背景模糊 + 顶部 1px 玻璃高光折线' },
+  { type: 'info', title: '无描边浸润毛玻璃已就绪', description: '0px 外框 + 22px 高饱和背景模糊 + 2px 语义微条' },
   { type: 'success', title: 'WCAG AA 对比度校验通过', description: '当前主题四级文字层级均满足 ≥ 4.5:1' },
   { type: 'warning', title: '检测到高色散光斑增益', description: '户外强光下推荐切换至 APO 纯单色模式' },
   { type: 'error', title: '语义危险态最高优先级', description: '即使开启 APO 或关闭常驻流光仍强制显示' },
