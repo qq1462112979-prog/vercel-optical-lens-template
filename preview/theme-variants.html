@@ -20,136 +20,371 @@
   </div>
 
   <div id="optical-viewport">
+    <!-- Responsive Frosted Sticky Navigation -->
     <header class="optical-flat-nav">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="max-w-7xl mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex items-center gap-3 min-w-0">
-          <a href="../index.html" class="flex items-center gap-2 text-ink-primary optical-ca-text">
+          <a id="lab-home-link" href="../index.html" class="flex items-center gap-2 text-ink-primary optical-ca-text">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 76 65" fill="currentColor" aria-hidden="true">
               <path d="M37.5274 0L75.0548 65H0L37.5274 0Z" />
             </svg>
             <span class="text-sm font-medium tracking-tight whitespace-nowrap">Optics Lab</span>
           </a>
-          <span class="hidden sm:inline-block text-[11px] font-mono px-2 py-0.5 rounded-full bg-surface-1 text-ink-muted">WebGL + Tokens v3.0</span>
+          <span class="hidden sm:inline-block text-[11px] font-mono px-2 py-0.5 rounded-full bg-surface-1 text-ink-muted whitespace-nowrap">v3.0</span>
         </div>
 
-        <div class="optical-seg-group bg-surface-1 gap-0.5 overflow-x-auto max-w-full" role="radiogroup" aria-label="Theme Variant">
+        <div class="optical-seg-group gap-0.5 overflow-x-auto max-w-full" role="radiogroup" aria-label="Theme Variant">
           <button type="button" data-theme-choice="oled" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="true">OLED 黑</button>
           <button type="button" data-theme-choice="white" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="false">光学白</button>
           <button type="button" data-theme-choice="deep-cyan" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="false">深青蓝</button>
         </div>
 
         <div class="flex items-center gap-1.5">
-          <button type="button" id="lab-ambient-btn" class="optical-btn-tonal px-2.5 py-1.5 rounded-full text-xs font-mono cursor-pointer">Ambient: ON</button>
-          <button type="button" id="lab-apo-btn" class="optical-btn-tonal px-2.5 py-1.5 rounded-full text-xs font-mono cursor-pointer">APO: OFF</button>
-          <button type="button" id="lab-font-btn" class="optical-btn-tonal px-2.5 py-1.5 rounded-full text-xs font-mono cursor-pointer">Geist</button>
+          <button type="button" id="lab-ambient-btn" class="optical-btn-tonal min-w-[106px] text-center whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-mono cursor-pointer inline-flex items-center justify-center gap-1.5" aria-pressed="true">
+            <span id="lab-ambient-dot" class="w-1.5 h-1.5 rounded-full bg-status-success shrink-0"></span>
+            <span id="lab-ambient-text">流光: ON</span>
+          </button>
+          <button type="button" id="lab-prism-btn" class="optical-btn-tonal min-w-[88px] text-center whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-mono cursor-pointer inline-flex items-center justify-center gap-1.5">
+            <span id="lab-prism-dot" class="w-1.5 h-1.5 rounded-full bg-status-info shrink-0"></span>
+            <span id="lab-prism-text">APO: OFF</span>
+          </button>
+          <button type="button" id="lab-font-btn" class="optical-btn-tonal min-w-[60px] text-center whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-mono cursor-pointer">Geist</button>
         </div>
       </div>
     </header>
 
-    <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-28 space-y-16">
-      <!-- WebGL Volumetric Directional Prism Hero -->
-      <section id="hero" aria-labelledby="hero-title" class="relative rounded-3xl overflow-hidden bg-canvas">
-        <div id="prism-stage" class="relative w-full h-[360px] sm:h-[440px] flex flex-col items-center justify-end pb-8">
-          <canvas id="prism-canvas" class="absolute inset-0 w-full h-full block" aria-hidden="true"></canvas>
-          <div class="relative z-10 text-center px-4 max-w-2xl">
-            <div id="live-dir-readout" class="inline-block text-[11px] font-mono px-3 py-1 rounded-full bg-surface-1/80 text-ink-secondary mb-4 backdrop-blur-sm">
-              RESTRAINED FLOW · 100%
-            </div>
-            <h1 id="hero-title" class="optical-display-cjk text-3xl sm:text-5xl text-ink-primary mb-3">
-              三基调实时光学实验室
+    <main class="max-w-7xl mx-auto px-4 sm:px-8 pt-10 pb-28 space-y-16">
+      <!-- ====================================================================
+           HERO // 3-COLUMN VOLUMETRIC DIRECTIONAL PRISM STAGE
+           ==================================================================== -->
+      <section id="hero" aria-labelledby="hero-title" class="space-y-8">
+        <div class="flex justify-center">
+          <div class="inline-flex items-center gap-2.5 px-3 py-1 rounded-full bg-surface-1 text-xs max-w-full">
+            <span class="px-1.5 py-0.5 rounded-full font-mono text-[11px] leading-none shrink-0" style="background: var(--opt-accent-bg); color: var(--opt-accent-fg);">
+              v3.0 Optics
+            </span>
+            <span id="theme-status-desc" class="text-ink-muted truncate">当前：OLED 纯黑 · 常驻流光开启 · 光标彩色色散</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 items-center gap-8">
+          <!-- Left: Editorial Copy & Quick Optical Actions -->
+          <div class="lg:col-span-4 space-y-5 text-center lg:text-left">
+            <h1 id="hero-title" class="optical-display text-4xl sm:text-5xl text-ink-primary">
+              Flat Optical<br />Design System.
             </h1>
-            <p class="text-xs sm:text-sm text-ink-secondary">
-              移动指针感受 WebGL 三棱镜方向体积光，切换顶部主题/APO/流光实时验证色板与折射参数。
+            <p class="text-sm leading-relaxed text-ink-secondary">
+              <span class="text-ink-primary font-medium">去描边实色层级 + 局部方向光</span>。在下方自由切换三套主题、棱镜模式、常驻流光与低功耗降级，实时检验每一类基础元素的质感与对比度。
+            </p>
+            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2">
+              <button type="button" id="hero-ambient-btn" class="optical-btn-primary optical-prism prism-hover min-w-[144px] text-center whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium cursor-pointer">
+                关闭常驻流光
+              </button>
+              <button type="button" id="hero-apo-btn" class="optical-btn-tonal optical-prism prism-hover min-w-[132px] text-center whitespace-nowrap px-4 py-2 rounded-full text-xs font-medium cursor-pointer">
+                切换 APO 单色
+              </button>
+            </div>
+          </div>
+
+          <!-- Center: Unbounded WebGL Volumetric Prism (Feathers radially into canvas, zero hard frame) -->
+          <div class="lg:col-span-5 flex justify-center">
+            <div id="prism-stage" class="relative w-full max-w-[500px] aspect-square pointer-events-none select-none">
+              <canvas id="prism-canvas" class="absolute inset-0 w-full h-full block" aria-label="动态方向棱镜体积光"></canvas>
+            </div>
+          </div>
+
+          <!-- Right: Live 4D Optical Telemetry -->
+          <div class="lg:col-span-3 flex justify-center lg:justify-end">
+            <ul class="space-y-3.5 text-xs text-ink-muted text-center lg:text-left w-full max-w-[230px]">
+              <li class="optical-ca-text">
+                <div class="font-mono text-[10px] text-ink-subtle">PRISM MODE</div>
+                <div id="meta-prism" class="text-ink-primary font-medium mt-0.5">色散棱镜 · ON</div>
+              </li>
+              <li class="optical-ca-text">
+                <div class="font-mono text-[10px] text-ink-subtle">AMBIENT FLOW</div>
+                <div id="meta-ambient" class="text-ink-primary font-medium mt-0.5">节制常驻流光 · ON</div>
+              </li>
+              <li class="optical-ca-text">
+                <div class="font-mono text-[10px] text-ink-subtle">ACTIVE DIRECTION</div>
+                <div id="live-dir-readout" class="font-mono text-ink-primary optical-tabular whitespace-nowrap mt-0.5">RESTRAINED FLOW · 100%</div>
+              </li>
+              <li class="optical-ca-text">
+                <div class="font-mono text-[10px] text-ink-subtle">CANVAS / FONT</div>
+                <div class="font-mono text-ink-secondary optical-tabular mt-0.5">
+                  <span id="meta-canvas">#000000</span> · <span id="meta-font">Geist</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Inline 4D Optical Control Bar -->
+        <div class="optical-prism prism-hover rounded-2xl bg-surface-1 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div class="md:col-span-4 flex items-center justify-between md:justify-start gap-3">
+            <span class="text-xs font-mono text-ink-subtle shrink-0">PRESET</span>
+            <div class="optical-seg-group gap-0.5" role="radiogroup" aria-label="光学预设模式">
+              <button type="button" data-preset-choice="balanced" class="optical-seg-tab px-2.5 py-1 text-[11px] font-mono cursor-pointer whitespace-nowrap" aria-selected="true">BALANCED</button>
+              <button type="button" data-preset-choice="quiet" class="optical-seg-tab px-2.5 py-1 text-[11px] font-mono cursor-pointer whitespace-nowrap" aria-selected="false">QUIET</button>
+              <button type="button" data-preset-choice="apo" class="optical-seg-tab px-2.5 py-1 text-[11px] font-mono cursor-pointer whitespace-nowrap" aria-selected="false">APO</button>
+            </div>
+          </div>
+
+          <div class="md:col-span-4 flex items-center gap-3">
+            <label for="lab-ca-slider" class="text-xs font-mono text-ink-subtle shrink-0">CA</label>
+            <input id="lab-ca-slider" type="range" min="0.2" max="1.2" step="0.02" value="0.86" class="optical-slider flex-1" aria-label="色散光斑增益" />
+            <span id="lab-ca-val" class="text-xs font-mono optical-tabular text-ink-secondary w-9 text-right shrink-0">0.86</span>
+          </div>
+
+          <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-5">
+            <label class="inline-flex items-center gap-2 text-xs text-ink-secondary cursor-pointer select-none">
+              <span>常驻流光</span>
+              <button type="button" id="lab-ambient-switch" role="switch" aria-checked="true" aria-label="切换常驻流光" class="optical-switch"></button>
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs text-ink-secondary cursor-pointer select-none">
+              <span>低功耗静止</span>
+              <button type="button" id="lab-reduced-switch" role="switch" aria-checked="false" aria-label="切换低功耗静止模式" class="optical-switch"></button>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           01 // BORDERLESS TONAL HIERARCHY & SCARCE ACCENT SWATCHES
+           ==================================================================== -->
+      <section aria-labelledby="sec-palette-title" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="sec-palette-title" class="text-xs font-mono uppercase tracking-wider text-ink-subtle">01 // 去描边实体色阶与稀缺强调色</h2>
+          <span class="text-xs text-ink-muted">直接采集计算后的 `--opt-*` 实色变量，零半透明叠灰</span>
+        </div>
+        <div id="swatch-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5"></div>
+      </section>
+
+      <!-- ====================================================================
+           02 // FOUNDATION UI ELEMENTS MATRIX (BUTTONS, BADGES, FORMS, SURFACES)
+           ==================================================================== -->
+      <section aria-labelledby="sec-elements-title" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="sec-elements-title" class="text-xs font-mono uppercase tracking-wider text-ink-subtle">02 // 基础元素与主题质感矩阵</h2>
+          <span class="text-xs text-ink-muted">覆盖按钮、徽章、输入框、焦点卡片与液态玻璃在三套主题下的表现</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Left Card: Buttons & Semantic Status Pills -->
+          <div class="optical-prism prism-hover rounded-2xl bg-surface-1 p-5 space-y-5">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono text-ink-subtle">BUTTON HIERARCHY</span>
+                <span class="text-[11px] text-ink-muted">Pill 无描边吨位按钮</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="demo-btn-primary" class="optical-btn-primary px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer">Primary 主按钮</button>
+                <button type="button" id="demo-btn-tonal" class="optical-btn-tonal px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer">Tonal 次级按钮</button>
+                <button type="button" id="demo-btn-ghost" class="optical-btn-ghost px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer">Ghost 幽灵</button>
+                <button type="button" disabled class="optical-btn-tonal px-3.5 py-1.5 rounded-full text-xs opacity-45 cursor-not-allowed">Disabled</button>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-divider space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono text-ink-subtle">SEMANTIC STATUS &amp; ACCENT</span>
+                <span class="text-[11px] text-ink-muted">高对比度语义徽章</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-2 text-status-info">
+                  <span class="w-1.5 h-1.5 rounded-full bg-status-info"></span>INFO
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-2 text-status-success">
+                  <span class="w-1.5 h-1.5 rounded-full bg-status-success"></span>SUCCESS
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-2 text-status-warning">
+                  <span class="w-1.5 h-1.5 rounded-full bg-status-warning"></span>WARNING
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-2 text-status-danger">
+                  <span class="w-1.5 h-1.5 rounded-full bg-status-danger"></span>DANGER
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-medium" style="background: var(--opt-accent-bg); color: var(--opt-accent-fg);">
+                  ACCENT
+                </span>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-divider space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono text-ink-subtle">LIQUID GLASS &amp; TOAST MATERIAL</span>
+                <button type="button" id="lab-toast-btn" class="optical-btn-tonal px-2.5 py-1 rounded-full text-[11px] cursor-pointer">触发液态玻璃通知</button>
+              </div>
+              <div class="optical-liquid-glass rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-2 h-2 rounded-full bg-status-info shrink-0"></span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-medium text-ink-primary truncate">高透光学液态玻璃表面</div>
+                    <div class="text-[11px] text-ink-muted truncate">随主题自动切换折射高光、深浅底色与低功耗纯色降级</div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-mono text-ink-subtle shrink-0">Z-GLASS</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Card: Interactive Form Field + Active Ambient Prism Card -->
+          <div class="optical-prism prism-hover rounded-2xl bg-surface-1 p-5 flex flex-col justify-between gap-5">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <label for="lab-demo-input" class="text-xs font-mono text-ink-subtle">OPTICAL INPUT &amp; VALIDATION</label>
+                <button type="button" id="toggle-invalid-btn" class="optical-btn-ghost min-w-[104px] text-center whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] cursor-pointer">模拟危险校验</button>
+              </div>
+              <div id="lab-input-shell" class="optical-prism prism-hover prism-focus-within rounded-xl bg-surface-2 px-3.5 py-2.5" data-invalid="false">
+                <input
+                  id="lab-demo-input"
+                  type="text"
+                  value="optical-lens-v3.vercel.app"
+                  placeholder="输入域名或 Token 名称..."
+                  class="w-full bg-transparent text-xs font-mono text-ink-primary focus:outline-none"
+                />
+              </div>
+              <div id="lab-input-error" class="optical-field-error min-h-[18px] transition-opacity duration-150 opacity-0" role="alert" aria-live="polite"></div>
+            </div>
+
+            <!-- Active Ambient Card + Surface Nesting -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono text-ink-subtle">AMBIENT ACTIVE PRISM &amp; DOF SWAP</span>
+                <span class="text-[11px] text-ink-muted">点击卡片互换景深焦点</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div
+                  id="lab-dof-a"
+                  role="button"
+                  tabindex="0"
+                  aria-pressed="true"
+                  data-focused="true"
+                  class="optical-dof-card optical-prism prism-hover prism-active rounded-xl bg-surface-2 p-3.5 cursor-pointer space-y-1.5"
+                >
+                  <div class="text-[10px] font-mono text-ink-subtle">ACTIVE · PRISM-ACTIVE</div>
+                  <div class="text-xs font-medium text-ink-primary">常驻流光聚焦层</div>
+                  <p class="text-[11px] text-ink-muted leading-relaxed">切换「常驻流光」或「APO」可即时观察边缘光学变化。</p>
+                </div>
+
+                <div
+                  id="lab-dof-b"
+                  role="button"
+                  tabindex="0"
+                  aria-pressed="false"
+                  data-focused="false"
+                  class="optical-dof-card optical-prism prism-hover rounded-xl bg-surface-2 p-3.5 cursor-pointer space-y-1.5"
+                >
+                  <div class="text-[10px] font-mono text-ink-subtle">DEFOCUSED · DEPTH</div>
+                  <div class="text-xs font-medium text-ink-primary">失焦景深退让层</div>
+                  <p class="text-[11px] text-ink-muted leading-relaxed">白底失焦自动改用去饱和滤镜，避免浅色卡片发灰变脏。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           03 // TYPOGRAPHY & CJK/LATIN MIXED SPECIMEN (GEIST vs INTER)
+           ==================================================================== -->
+      <section aria-labelledby="sec-type-title" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="sec-type-title" class="text-xs font-mono uppercase tracking-wider text-ink-subtle">03 // 中英混排字阶与 WCAG AA 对比度标尺</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="font-stack-readout" class="hidden sm:inline text-xs font-mono text-ink-muted">Geist + Geist Mono + CJK</span>
+            <div class="optical-seg-group gap-0.5" role="radiogroup" aria-label="切换字体预设">
+              <button type="button" data-font-choice="geist" class="optical-seg-tab px-2.5 py-1 text-[11px] font-mono whitespace-nowrap cursor-pointer" aria-selected="true">Geist + Mono</button>
+              <button type="button" data-font-choice="inter" class="optical-seg-tab px-2.5 py-1 text-[11px] font-mono whitespace-nowrap cursor-pointer" aria-selected="false">Inter + JB Mono</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-surface-1 p-5 space-y-3">
+            <div class="flex items-center justify-between font-mono text-[10px] text-ink-subtle">
+              <span>LATIN DISPLAY · .optical-display</span>
+              <span>-0.045em / 1.06</span>
+            </div>
+            <div class="optical-display text-2xl sm:text-3xl text-ink-primary">
+              Ship optical precision<br />at zero visual clutter.
+            </div>
+            <p class="text-xs text-ink-muted leading-relaxed">
+              英文大标题使用紧负字距与 1.06 行高，呈现 Vercel 建筑色块感。
+            </p>
+          </div>
+          <div class="rounded-2xl bg-surface-1 p-5 space-y-3">
+            <div class="flex items-center justify-between font-mono text-[10px] text-ink-subtle">
+              <span>CJK MIXED · .optical-display-cjk</span>
+              <span>-0.02em / 1.22</span>
+            </div>
+            <div class="optical-display-cjk text-2xl sm:text-3xl text-ink-primary">
+              用实色层级与方向光构建界面，<br />彻底摆脱多余框线。
+            </div>
+            <p class="text-xs text-ink-muted leading-relaxed">
+              中文混排自动放宽行高与字距，避免套用英文紧行高导致汉字粘连。
             </p>
           </div>
         </div>
-      </section>
 
-      <!-- 01 // Tonal Hierarchy Swatches -->
-      <section aria-labelledby="sec-palette-title" class="space-y-4">
-        <div class="flex items-center justify-between gap-2">
-          <h2 id="sec-palette-title" class="text-xs font-mono uppercase tracking-wider text-ink-subtle">01 // 四级实体色阶与明度标尺</h2>
-          <span class="text-xs text-ink-muted">直接读取实时计算后的 `--opt-*` 变量</span>
-        </div>
-        <div id="swatch-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-4"></div>
-      </section>
-
-      <!-- 02 // Four-Tier Typography & Contrast Scale -->
-      <section aria-labelledby="sec-type-title" class="space-y-4">
-        <div class="flex items-center justify-between gap-2">
-          <h2 id="sec-type-title" class="text-xs font-mono uppercase tracking-wider text-ink-subtle">02 // 中英混排字阶与 WCAG AA 对比度标尺</h2>
-          <span id="font-stack-readout" class="text-xs font-mono text-ink-muted">Geist + CJK-Safe</span>
-        </div>
-        <div class="rounded-2xl bg-surface-1 p-6 space-y-5">
-          <div class="border-b border-divider pb-4">
-            <div class="text-[11px] font-mono text-ink-subtle mb-1">--opt-text-primary · DISPLAY</div>
-            <div class="optical-display-cjk text-2xl sm:text-3xl text-ink-primary">极简精密光学系统 Precision Optical Interface 0123456789</div>
+        <div class="rounded-2xl bg-surface-1 p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="space-y-1">
+            <div class="text-[10px] font-mono text-ink-subtle">--opt-text-primary</div>
+            <div class="text-sm font-medium text-ink-primary">主标题与激活项</div>
+            <p class="text-xs text-ink-muted leading-relaxed">所有可交互项悬停均提亮至此层级。</p>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-            <div class="rounded-xl bg-surface-2 p-4">
-              <div class="text-[11px] font-mono text-ink-subtle mb-1">--opt-text-secondary</div>
-              <p class="text-ink-secondary leading-relaxed">用于正文说明与卡片摘要，确保深浅主题均具备高可读性。</p>
-            </div>
-            <div class="rounded-xl bg-surface-2 p-4">
-              <div class="text-[11px] font-mono text-ink-subtle mb-1">--opt-text-muted</div>
-              <p class="text-ink-muted leading-relaxed">用于辅助元信息、时间轴与次级标签，浅色主题已校准 ≥ 4.5:1。</p>
-            </div>
-            <div class="rounded-xl bg-surface-2 p-4">
-              <div class="text-[11px] font-mono text-ink-subtle mb-1">--opt-text-subtle</div>
-              <p class="text-ink-subtle leading-relaxed">用于节编号、表头与占位符，全部三套主题均通过 WCAG AA 校准。</p>
-            </div>
+          <div class="space-y-1">
+            <div class="text-[10px] font-mono text-ink-subtle">--opt-text-secondary</div>
+            <div class="text-sm text-ink-secondary">正文说明与摘要</div>
+            <p class="text-xs text-ink-muted leading-relaxed">深浅三基调均保持舒适长文阅读对比度。</p>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-            <div class="rounded-xl bg-surface-2 px-3.5 py-2.5 flex items-center gap-2 text-xs font-mono">
-              <span class="w-2 h-2 rounded-full bg-status-info"></span>
-              <span class="text-status-info">STATUS INFO</span>
-            </div>
-            <div class="rounded-xl bg-surface-2 px-3.5 py-2.5 flex items-center gap-2 text-xs font-mono">
-              <span class="w-2 h-2 rounded-full bg-status-success"></span>
-              <span class="text-status-success">STATUS SUCCESS</span>
-            </div>
-            <div class="rounded-xl bg-surface-2 px-3.5 py-2.5 flex items-center gap-2 text-xs font-mono">
-              <span class="w-2 h-2 rounded-full bg-status-warning"></span>
-              <span class="text-status-warning">STATUS WARNING</span>
-            </div>
-            <div class="rounded-xl bg-surface-2 px-3.5 py-2.5 flex items-center gap-2 text-xs font-mono">
-              <span class="w-2 h-2 rounded-full bg-status-danger"></span>
-              <span class="text-status-danger">STATUS DANGER</span>
-            </div>
+          <div class="space-y-1">
+            <div class="text-[10px] font-mono text-ink-subtle">--opt-text-muted</div>
+            <div class="text-sm text-ink-muted">辅助元信息与次级标签</div>
+            <p class="text-xs text-ink-subtle leading-relaxed">白底已校准至 ≥ 4.5:1（WCAG AA）。</p>
+          </div>
+          <div class="space-y-1">
+            <div class="text-[10px] font-mono text-ink-subtle">--opt-text-subtle</div>
+            <div class="text-sm text-ink-subtle">METADATA · 节编号</div>
+            <p class="text-xs text-ink-subtle leading-relaxed">表头、占位符与辅助说明标尺。</p>
           </div>
         </div>
       </section>
 
-      <!-- 03 // Theme Comparison Matrix & Live Token Export -->
+      <!-- ====================================================================
+           04 // THEME COMPARISON MATRIX & LIVE COMPUTED TOKENS EXPORTER
+           ==================================================================== -->
       <section aria-labelledby="sec-export-title" class="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        <div class="lg:col-span-2 rounded-2xl bg-surface-1 p-5 space-y-4">
-          <h2 id="sec-export-title" class="text-xs font-mono uppercase tracking-wider text-ink-subtle">03 // 点击行快速切换主题</h2>
-          <table class="optical-table w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="text-ink-subtle font-mono border-b border-divider">
-                <th class="py-2.5 px-2 font-normal">THEME</th>
-                <th class="py-2.5 px-2 font-normal">CANVAS</th>
-                <th class="py-2.5 px-2 font-normal">SCHEME</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr tabindex="0" role="button" data-row-theme="oled" class="cursor-pointer">
-                <td class="py-3 px-2 font-medium text-ink-primary">OLED 纯黑</td>
-                <td class="py-3 px-2 font-mono text-ink-muted">#000000</td>
-                <td class="py-3 px-2 font-mono text-ink-subtle">dark</td>
-              </tr>
-              <tr tabindex="0" role="button" data-row-theme="white" class="cursor-pointer">
-                <td class="py-3 px-2 font-medium text-ink-primary">光学极白</td>
-                <td class="py-3 px-2 font-mono text-ink-muted">#f7f8fa</td>
-                <td class="py-3 px-2 font-mono text-ink-subtle">light</td>
-              </tr>
-              <tr tabindex="0" role="button" data-row-theme="deep-cyan" class="cursor-pointer">
-                <td class="py-3 px-2 font-medium text-ink-primary">深邃青蓝</td>
-                <td class="py-3 px-2 font-mono text-ink-muted">#020a0f</td>
-                <td class="py-3 px-2 font-mono text-ink-subtle">dark</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="lg:col-span-2 rounded-2xl bg-surface-1 p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <h2 id="sec-export-title" class="text-xs font-mono uppercase tracking-wider text-ink-subtle">04 // 点击行快速切换主题</h2>
+            <table class="optical-table w-full table-fixed text-left border-collapse text-xs">
+              <thead>
+                <tr class="text-ink-subtle font-mono border-b border-divider">
+                  <th class="w-[44%] py-2.5 px-2 font-normal">THEME</th>
+                  <th class="w-[32%] py-2.5 px-2 font-normal">CANVAS</th>
+                  <th class="w-[24%] py-2.5 px-2 font-normal">STATE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr tabindex="0" role="button" data-row-theme="oled" aria-current="true" class="cursor-pointer">
+                  <td class="py-3 px-2 font-medium text-ink-primary">OLED 纯黑</td>
+                  <td class="py-3 px-2 font-mono text-ink-muted">#000000</td>
+                  <td class="py-3 px-2 font-mono text-status-success" data-row-state>ACTIVE</td>
+                </tr>
+                <tr tabindex="0" role="button" data-row-theme="white" aria-current="false" class="cursor-pointer">
+                  <td class="py-3 px-2 font-medium text-ink-primary">光学极白</td>
+                  <td class="py-3 px-2 font-mono text-ink-muted">#f7f8fa</td>
+                  <td class="py-3 px-2 font-mono text-ink-subtle" data-row-state>light</td>
+                </tr>
+                <tr tabindex="0" role="button" data-row-theme="deep-cyan" aria-current="false" class="cursor-pointer">
+                  <td class="py-3 px-2 font-medium text-ink-primary">深邃青蓝</td>
+                  <td class="py-3 px-2 font-mono text-ink-muted">#020a0f</td>
+                  <td class="py-3 px-2 font-mono text-ink-subtle" data-row-state>dark</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <p class="text-xs text-ink-muted leading-relaxed">
             右侧导出的 CSS 快照直接从当前文档的 <code class="font-mono text-ink-primary">getComputedStyle()</code> 动态采集，与真实 <code class="font-mono text-ink-primary">optical-tokens.css</code> 保持 100% 一致。
           </p>
@@ -158,7 +393,7 @@
         <div class="lg:col-span-3 rounded-2xl bg-surface-1 overflow-hidden flex flex-col">
           <div class="px-4 py-3 border-b border-divider flex items-center justify-between gap-2">
             <span class="text-xs font-mono text-ink-subtle">LIVE COMPUTED TOKENS SNAPSHOT</span>
-            <button type="button" id="copy-tokens-btn" class="optical-btn-primary px-3 py-1 rounded-full text-xs font-medium cursor-pointer">复制当前配置</button>
+            <button type="button" id="copy-tokens-btn" class="optical-btn-primary px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap cursor-pointer">复制当前配置</button>
           </div>
           <div id="export-scroll-root" class="optical-scroll-root h-64">
             <div class="optical-scroll-viewport h-64 overflow-y-auto p-4">
@@ -179,4 +414,3 @@
   <script type="module" src="./theme-variants.ts"></script>
 </body>
 </html>
-

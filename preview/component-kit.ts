@@ -59,7 +59,7 @@ function syncControls() {
 
   if (navApoBtn) {
     navApoBtn.setAttribute('aria-pressed', String(cfg.prism === 'apo'));
-    navApoBtn.textContent = cfg.prism === 'apo' ? 'APO: ON' : 'APO';
+    navApoBtn.textContent = cfg.prism === 'apo' ? 'APO: ON' : 'APO: OFF';
   }
   if (navFontBtn) {
     navFontBtn.textContent = cfg.font === 'inter' ? 'Inter' : 'Geist';
@@ -155,6 +155,13 @@ let modelIdx = 0;
 function renderChips() {
   if (!chipsWrap) return;
   chipsWrap.replaceChildren();
+  if (activeChips.length === 0) {
+    const empty = document.createElement('span');
+    empty.className = 'text-[11px] font-mono text-ink-subtle leading-6';
+    empty.textContent = '未挂载上下文文件';
+    chipsWrap.appendChild(empty);
+    return;
+  }
   activeChips.forEach((label) => {
     const pill = document.createElement('span');
     pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-2 text-[11px] font-mono text-ink-secondary';
@@ -199,12 +206,14 @@ function submitPrompt() {
   const val = promptInput.value.trim();
   if (val.length < 2) {
     promptBox.setAttribute('data-invalid', 'true');
-    promptError.classList.remove('hidden');
+    promptError.textContent = '请输入至少 2 个字符再提交。';
+    promptError.classList.remove('opacity-0');
     promptInput.focus();
     return;
   }
   promptBox.setAttribute('data-invalid', 'false');
-  promptError.classList.add('hidden');
+  promptError.textContent = '';
+  promptError.classList.add('opacity-0');
   if (promptStatus) {
     promptStatus.textContent = `[${models[modelIdx]}] 已调度指令 (${activeChips.length} 个上下文): "${val.slice(0, 48)}"`;
   }
@@ -220,7 +229,10 @@ runPromptBtn?.addEventListener('click', submitPrompt);
 promptInput?.addEventListener('input', () => {
   if (promptBox?.getAttribute('data-invalid') === 'true' && promptInput.value.trim().length >= 2) {
     promptBox.setAttribute('data-invalid', 'false');
-    promptError?.classList.add('hidden');
+    if (promptError) {
+      promptError.textContent = '';
+      promptError.classList.add('opacity-0');
+    }
   }
 });
 promptInput?.addEventListener('keydown', (e) => {
@@ -283,23 +295,42 @@ interface TelemetryRow {
   node: string;
   region: string;
   latency: string;
-  status: 'healthy' | 'degraded';
+  fps: string;
+  status: 'ready' | 'building' | 'degraded';
   summary: string;
-  p95: string;
   uptime: string;
 }
 
 const rows: TelemetryRow[] = [
-  { node: 'hkg1-edge-01', region: 'Hong Kong', latency: '6.4 ms', status: 'healthy', summary: '亚太主边缘节点，当前光学管线与 HTTP/3 通道均处于低负载状态。', p95: '9.2 ms', uptime: '99.99%' },
-  { node: 'sin1-edge-04', region: 'Singapore', latency: '11.8 ms', status: 'healthy', summary: '东南亚骨干节点，缓存命中率 98.4%，零丢包。', p95: '16.5 ms', uptime: '99.98%' },
-  { node: 'sfo1-edge-09', region: 'San Francisco', latency: '42.3 ms', status: 'degraded', summary: '北美西岸入口出现瞬时拥塞，已触发自动熔断与副本引流。', p95: '68.1 ms', uptime: '99.82%' },
-  { node: 'fra1-edge-02', region: 'Frankfurt', latency: '14.2 ms', status: 'healthy', summary: '欧洲中枢节点，全量启用 Brotli 压缩与边缘渲染。', p95: '19.7 ms', uptime: '99.99%' },
+  { node: 'edge-prism-hnd1', region: 'Tokyo · hnd1', latency: '14.2 ms', fps: '60.0 fps', status: 'ready', summary: '亚太主边缘节点，当前光学管线与 HTTP/3 通道均处于低负载稳定状态。', uptime: '99.99%' },
+  { node: 'liquid-nav-sfo1', region: 'San Francisco · sfo1', latency: '21.8 ms', fps: '60.0 fps', status: 'ready', summary: '北美西岸入口节点，液态玻璃折射与边缘缓存命中率 98.6%。', uptime: '99.98%' },
+  { node: 'dof-mask-fra1', region: 'Frankfurt · fra1', latency: '28.4 ms', fps: '59.8 fps', status: 'building', summary: '欧洲中枢节点正在灰度构建增量光学包，预计 12 秒内完成切流。', uptime: '99.97%' },
+  { node: 'apo-arc-iad1', region: 'Washington · iad1', latency: '18.6 ms', fps: '60.0 fps', status: 'ready', summary: '北美东岸主节点，全量启用 Brotli 压缩与 APO 单色兼容管线。', uptime: '99.99%' },
+  { node: 'tilt-shift-sin1', region: 'Singapore · sin1', latency: '42.1 ms', fps: '54.2 fps', status: 'degraded', summary: '东南亚节点出现瞬时拥塞，已触发自动熔断与副本节点引流。', uptime: '99.82%' },
 ];
 
 const tbody = document.getElementById('telemetry-tbody');
+const tableCollapse = document.getElementById('table-collapse');
+const tableScrollWrap = document.getElementById('table-scroll-wrap');
 const tableFilter = document.getElementById('table-filter') as HTMLInputElement | null;
 const statusBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-status-filter]'));
-let statusFilter: 'all' | 'healthy' | 'degraded' = 'all';
+let statusFilter: 'all' | 'ready' | 'degraded' = 'all';
+let tableHeightReady = false;
+
+function syncTableCollapseHeight(animate = true) {
+  if (!tableCollapse || !tableScrollWrap) return;
+  const targetHeight = Math.ceil(tableScrollWrap.offsetHeight);
+  const shouldAnimate = tableHeightReady && animate;
+  tableCollapse.setAttribute('data-animate', shouldAnimate ? 'true' : 'false');
+  tableCollapse.style.height = `${targetHeight}px`;
+
+  if (!tableHeightReady) {
+    tableHeightReady = true;
+    window.requestAnimationFrame(() => {
+      tableCollapse.setAttribute('data-animate', 'true');
+    });
+  }
+}
 
 const drawerEl = document.getElementById('optical-drawer');
 const drawerBackdrop = document.getElementById('drawer-backdrop');
@@ -324,8 +355,8 @@ function openDrawer(row: TelemetryRow, trigger?: HTMLElement) {
     drawerMetrics.replaceChildren();
     [
       ['Region', row.region],
-      ['Median Latency', row.latency],
-      ['P95 Latency', row.p95],
+      ['P99 Latency', row.latency],
+      ['Frame Rate', row.fps],
       ['30d Uptime', row.uptime],
     ].forEach(([label, val]) => {
       const box = document.createElement('div');
@@ -371,11 +402,18 @@ document.getElementById('open-drawer-btn')?.addEventListener('click', (e) => {
   if (first) openDrawer(first, e.currentTarget as HTMLElement);
 });
 
-function renderTable() {
+const statusDisplay: Record<TelemetryRow['status'], { label: string; color: string }> = {
+  ready: { label: 'Ready', color: 'var(--opt-status-success)' },
+  building: { label: 'Building', color: 'var(--opt-status-info)' },
+  degraded: { label: 'Degraded', color: 'var(--opt-status-warning)' },
+};
+
+function renderTable(animate = true) {
   if (!tbody) return;
   const q = (tableFilter?.value || '').trim().toLowerCase();
   const filtered = rows.filter((r) => {
-    if (statusFilter !== 'all' && r.status !== statusFilter) return false;
+    if (statusFilter === 'ready' && r.status !== 'ready') return false;
+    if (statusFilter === 'degraded' && r.status !== 'degraded') return false;
     if (q && !r.node.toLowerCase().includes(q) && !r.region.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -384,11 +422,12 @@ function renderTable() {
   if (filtered.length === 0) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 4;
-    td.className = 'py-8 text-center text-ink-muted';
+    td.colSpan = 5;
+    td.className = 'py-10 text-center text-ink-muted';
     td.textContent = '未找到匹配的遥测节点';
     tr.appendChild(td);
     tbody.appendChild(tr);
+    syncTableCollapseHeight(animate);
     return;
   }
 
@@ -400,31 +439,34 @@ function renderTable() {
     tr.setAttribute('aria-label', `查看节点 ${row.node} 详情`);
 
     const tdNode = document.createElement('td');
-    tdNode.className = 'py-3 px-4 font-mono text-ink-primary';
+    tdNode.className = 'py-3.5 px-3 font-mono font-medium text-ink-primary truncate';
     tdNode.textContent = row.node;
 
-    const tdRegion = document.createElement('td');
-    tdRegion.className = 'py-3 px-4 text-ink-secondary';
-    tdRegion.textContent = row.region;
-
-    const tdLatency = document.createElement('td');
-    tdLatency.className = 'py-3 px-4 font-mono optical-tabular text-ink-secondary';
-    tdLatency.textContent = row.latency;
-
     const tdStatus = document.createElement('td');
-    tdStatus.className = 'py-3 px-4';
+    tdStatus.className = 'py-3.5 px-3';
     const badge = document.createElement('span');
-    badge.className = 'inline-flex items-center gap-1.5 font-mono text-[11px]';
+    badge.className = 'inline-flex items-center gap-2 text-xs text-ink-secondary';
     const dot = document.createElement('span');
-    dot.className = 'w-1.5 h-1.5 rounded-full';
-    dot.style.backgroundColor =
-      row.status === 'healthy' ? 'var(--opt-status-success)' : 'var(--opt-status-warning)';
+    dot.className = 'w-1.5 h-1.5 rounded-full shrink-0';
+    dot.style.backgroundColor = statusDisplay[row.status].color;
     const label = document.createElement('span');
-    label.textContent = row.status === 'healthy' ? 'HEALTHY' : 'DEGRADED';
+    label.textContent = statusDisplay[row.status].label;
     badge.append(dot, label);
     tdStatus.appendChild(badge);
 
-    tr.append(tdNode, tdRegion, tdLatency, tdStatus);
+    const tdRegion = document.createElement('td');
+    tdRegion.className = 'py-3.5 px-3 text-ink-muted truncate';
+    tdRegion.textContent = row.region;
+
+    const tdLatency = document.createElement('td');
+    tdLatency.className = 'py-3.5 px-3 font-mono optical-tabular text-right text-ink-primary';
+    tdLatency.textContent = row.latency;
+
+    const tdFps = document.createElement('td');
+    tdFps.className = 'py-3.5 px-3 font-mono optical-tabular text-right text-ink-muted';
+    tdFps.textContent = row.fps;
+
+    tr.append(tdNode, tdStatus, tdRegion, tdLatency, tdFps);
     tr.addEventListener('click', () => openDrawer(row, tr));
     tr.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -434,20 +476,31 @@ function renderTable() {
     });
     tbody.appendChild(tr);
   });
+
+  syncTableCollapseHeight(animate);
 }
 
 statusBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
-    statusFilter = (btn.dataset.statusFilter as 'all' | 'healthy' | 'degraded') || 'all';
+    statusFilter = (btn.dataset.statusFilter as 'all' | 'ready' | 'degraded') || 'all';
     statusBtns.forEach((b) => {
       const active = b === btn;
       b.setAttribute('aria-selected', String(active));
     });
-    renderTable();
+    renderTable(true);
   });
 });
-tableFilter?.addEventListener('input', renderTable);
-renderTable();
+tableFilter?.addEventListener('input', () => renderTable(true));
+renderTable(false);
+
+let lastTableFont = getOpticalConfig().font;
+subscribeOpticalConfig((next) => {
+  if (next.font !== lastTableFont) {
+    lastTableFont = next.font;
+    syncTableCollapseHeight(false);
+  }
+});
+window.addEventListener('resize', () => syncTableCollapseHeight(false));
 
 /* --- 6. Same-Color Melt Code Block + Honest Clipboard API --- */
 const codeSnippets: Record<string, string> = {
@@ -493,35 +546,75 @@ setOpticalConfig({ prism: 'apo' });`,
 const codeTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-code-tab]'));
 const codeContent = document.getElementById('code-content');
 const codeViewport = document.getElementById('code-viewport');
-const codeMelt = document.getElementById('code-melt');
+const codePre = document.getElementById('code-pre');
+const codeMeltVeil = document.getElementById('code-melt-veil');
 const codeExpandBtn = document.getElementById('code-expand-btn');
 const copyCodeBtn = document.getElementById('copy-code-btn');
 let activeCodeKey = 'tailwind';
 let isCodeExpanded = false;
+const COLLAPSED_CODE_HEIGHT = 176;
+let codeHeightReady = false;
 
-function renderCodeTab() {
+function syncCodeViewportHeight(animate = true) {
+  if (!codeViewport || !codePre) return;
+  const targetHeight = isCodeExpanded
+    ? Math.max(COLLAPSED_CODE_HEIGHT, Math.ceil(codePre.offsetHeight))
+    : COLLAPSED_CODE_HEIGHT;
+
+  const shouldAnimate = codeHeightReady && animate;
+  codeViewport.setAttribute('data-animate', shouldAnimate ? 'true' : 'false');
+  codeViewport.style.height = `${targetHeight}px`;
+
+  if (!codeHeightReady) {
+    codeHeightReady = true;
+    window.requestAnimationFrame(() => {
+      codeViewport.setAttribute('data-animate', 'true');
+    });
+  }
+}
+
+function renderCodeTab(animate = true) {
   if (codeContent) codeContent.textContent = codeSnippets[activeCodeKey] ?? '';
   codeTabs.forEach((tab) => {
     const active = tab.dataset.codeTab === activeCodeKey;
     tab.setAttribute('aria-selected', String(active));
   });
+  if (animate && codeContent && !getOpticalConfig().reduced) {
+    codeContent.style.opacity = '0.55';
+    window.requestAnimationFrame(() => {
+      codeContent.style.opacity = '1';
+    });
+  }
+  syncCodeViewportHeight(animate);
 }
 
 codeTabs.forEach((tab) => {
   tab.addEventListener('click', () => {
-    activeCodeKey = tab.dataset.codeTab || 'tailwind';
-    renderCodeTab();
+    const nextKey = tab.dataset.codeTab || 'tailwind';
+    if (nextKey === activeCodeKey) return;
+    activeCodeKey = nextKey;
+    renderCodeTab(true);
   });
 });
-renderCodeTab();
+renderCodeTab(false);
+
+let lastCodeFont = getOpticalConfig().font;
+subscribeOpticalConfig((next) => {
+  if (next.font !== lastCodeFont) {
+    lastCodeFont = next.font;
+    if (isCodeExpanded) syncCodeViewportHeight(false);
+  }
+});
+window.addEventListener('resize', () => {
+  if (isCodeExpanded) syncCodeViewportHeight(false);
+});
 
 codeExpandBtn?.addEventListener('click', () => {
   isCodeExpanded = !isCodeExpanded;
-  if (codeViewport) {
-    codeViewport.style.maxHeight = isCodeExpanded ? '520px' : '11rem';
-  }
-  if (codeMelt) {
-    codeMelt.style.background = isCodeExpanded ? 'transparent' : '';
+  syncCodeViewportHeight(true);
+  if (codeMeltVeil) {
+    codeMeltVeil.classList.toggle('opacity-0', isCodeExpanded);
+    codeMeltVeil.classList.toggle('opacity-100', !isCodeExpanded);
   }
   codeExpandBtn.textContent = isCodeExpanded ? '收起代码 ↑' : '展开全部代码 ↓';
 });
@@ -583,7 +676,6 @@ chartBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
     activeSeries = (btn.dataset.chartSeries as 'frame' | 'edge') || 'frame';
     renderChart();
-initAllOpticalSegmentedControls();
   });
 });
 

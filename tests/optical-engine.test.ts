@@ -133,8 +133,19 @@ describe('Optical Lens Runtime Engine v3.0', () => {
     expect(group.querySelector('.optical-seg-indicator')).not.toBeNull();
     expect(group.getAttribute('data-ready')).toBe('true');
 
+    // Repeated initialization on the same element must be idempotent
+    const ctrl2 = initOpticalSegmentedControl(group);
+    expect(ctrl2).toBe(ctrl);
+    expect(group.querySelectorAll('.optical-seg-indicator').length).toBe(1);
+
     ctrl?.destroy();
     expect(group.querySelector('.optical-seg-indicator')).toBeNull();
+
+    // After destroy, re-initialization creates a fresh controller
+    const ctrl3 = initOpticalSegmentedControl(group);
+    expect(ctrl3).not.toBeNull();
+    expect(ctrl3).not.toBe(ctrl);
+    ctrl3?.destroy();
   });
 });
 

@@ -7,6 +7,7 @@ import {
   initOpticalScrollArea,
   setOpticalConfig,
   subscribeOpticalConfig,
+  type OpticalFontPreset,
   type OpticalTheme,
 } from '../src/core/optical-engine';
 
@@ -139,7 +140,7 @@ if (gl) {
       vec2 p = (gl_FragCoord.xy - 0.5 * u_res) / scale;
       p.y += 0.035;
 
-      float R = 0.235;
+      float R = 0.205;
       vec2 A = vec2(0.0, R);
       vec2 B = vec2(-0.8660254 * R, -0.5 * R);
       vec2 C = vec2( 0.8660254 * R, -0.5 * R);
@@ -216,11 +217,14 @@ if (gl) {
       vec3 outCol;
       float energy = 0.0;
 
+      // Smooth radial aperture vignette so volumetric rays dissolve into --opt-canvas before the canvas edge
+      float radialFade = 1.0 - smoothstep(0.24, 0.485, length(p - vec2(0.0, 0.02)));
+
       if (u_theme > 0.5 && u_theme < 1.5) {
         vec3 triInterior = vec3(1.0, 1.0, 1.0);
-        float totL = clamp(eL_rim * 0.65 + eL_mid * 0.62 + eL_beam * 0.44, 0.0, 1.0);
-        float totR = clamp(eR_rim * 0.65 + eR_mid * 0.62 + eR_beam * 0.44, 0.0, 1.0);
-        float totB = clamp(eB_rim * 0.65 + eB_mid * 0.62 + eB_beam * 0.44, 0.0, 1.0);
+        float totL = clamp(eL_rim * 0.65 + eL_mid * 0.62 + eL_beam * 0.44, 0.0, 1.0) * radialFade;
+        float totR = clamp(eR_rim * 0.65 + eR_mid * 0.62 + eR_beam * 0.44, 0.0, 1.0) * radialFade;
+        float totB = clamp(eB_rim * 0.65 + eB_mid * 0.62 + eB_beam * 0.44, 0.0, 1.0) * radialFade;
 
         float mult = (u_apo > 0.5) ? 0.26 : 0.48;
         vec3 wash = u_bg;
@@ -228,7 +232,7 @@ if (gl) {
         wash = mix(wash, colR, totR * mult);
         wash = mix(wash, colB, totB * mult);
 
-        float edgeSoft = exp(-triSdf * 55.0) * 0.075;
+        float edgeSoft = exp(-triSdf * 55.0) * 0.075 * radialFade;
         wash -= vec3(edgeSoft);
 
         energy = clamp(totL + totR + totB, 0.0, 1.0);
@@ -241,7 +245,7 @@ if (gl) {
         accum += colR * (eR_mid + eR_beam) + mix(colR, hotWhite, 0.62) * eR_rim;
         accum += colB * (eB_mid + eB_beam) + mix(colB, hotWhite, 0.62) * eB_rim;
 
-        accum = 1.0 - exp(-accum * 1.12);
+        accum = (1.0 - exp(-accum * 1.12)) * radialFade;
         energy = clamp(max(accum.r, max(accum.g, accum.b)), 0.0, 1.0);
         outCol = u_bg + accum * outside;
       }
@@ -466,22 +470,63 @@ document.addEventListener('visibilitychange', () => {
 wakePrismLoop();
 
 /* ============================================================================
-   2. CONTROLS, LIVE SWATCHES & TRUE COMPUTED TOKENS EXPORTER
+   2. CONTROLS, LIVE SWATCHES, FOUNDATION ELEMENTS & TRUE COMPUTED TOKENS
    ============================================================================ */
+const labHomeLink = document.getElementById('lab-home-link') as HTMLAnchorElement | null;
+if (labHomeLink && window.location.protocol === 'file:') {
+  labHomeLink.setAttribute('href', '#hero');
+  labHomeLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: isStaticMode() ? 'auto' : 'smooth' });
+  });
+}
+
 const themeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]'));
+const presetButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-preset-choice]'));
+const fontButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-font-choice]'));
 const labAmbientBtn = document.getElementById('lab-ambient-btn');
-const labApoBtn = document.getElementById('lab-apo-btn');
+const labAmbientDot = document.getElementById('lab-ambient-dot');
+const labAmbientText = document.getElementById('lab-ambient-text');
+const labPrismBtn = document.getElementById('lab-prism-btn');
+const labPrismDot = document.getElementById('lab-prism-dot');
+const labPrismText = document.getElementById('lab-prism-text');
 const labFontBtn = document.getElementById('lab-font-btn');
+const heroAmbientBtn = document.getElementById('hero-ambient-btn');
+const heroApoBtn = document.getElementById('hero-apo-btn');
+const themeStatusDesc = document.getElementById('theme-status-desc');
+const metaPrism = document.getElementById('meta-prism');
+const metaAmbient = document.getElementById('meta-ambient');
+const metaCanvas = document.getElementById('meta-canvas');
+const metaFont = document.getElementById('meta-font');
+const labAmbientSwitch = document.getElementById('lab-ambient-switch');
+const labReducedSwitch = document.getElementById('lab-reduced-switch');
+const labCaSlider = document.getElementById('lab-ca-slider') as HTMLInputElement | null;
+const labCaVal = document.getElementById('lab-ca-val');
 const swatchGrid = document.getElementById('swatch-grid');
 const fontStackReadout = document.getElementById('font-stack-readout');
 const tokensExportCode = document.getElementById('tokens-export-code');
 const copyTokensBtn = document.getElementById('copy-tokens-btn');
 
-const SWATCH_TOKENS = [
-  { name: 'Canvas', token: '--opt-canvas', desc: 'Z0 主画布底色' },
-  { name: 'Surface 1', token: '--opt-surface-1', desc: 'Z1 容器实色层' },
-  { name: 'Surface 2', token: '--opt-surface-2', desc: 'Z2 聚焦/浮起实色层' },
-  { name: 'Surface 3', token: '--opt-surface-3', desc: 'Z3 嵌套/骨架实色层' },
+let customCaIntensity: string | null = null;
+
+const THEME_META: Record<OpticalTheme, { label: string; scheme: string }> = {
+  oled: { label: 'OLED 纯黑', scheme: 'dark' },
+  white: { label: '光学极白', scheme: 'light' },
+  'deep-cyan': { label: '深邃青蓝', scheme: 'dark' },
+};
+
+const SWATCH_TOKENS: Array<{
+  name: string;
+  token: string;
+  desc: string;
+  badge: string;
+  isAccent?: boolean;
+}> = [
+  { name: 'Canvas', token: '--opt-canvas', desc: 'Z0 主画布底色', badge: 'Z0 · Canvas' },
+  { name: 'Surface 1', token: '--opt-surface-1', desc: 'Z1 容器实色层', badge: 'Z1 · Card Base' },
+  { name: 'Surface 2', token: '--opt-surface-2', desc: 'Z2 聚焦/浮起实色层', badge: 'Z2 · Elevated' },
+  { name: 'Surface 3', token: '--opt-surface-3', desc: 'Z3 嵌套/轨道实色层', badge: 'Z3 · Nested' },
+  { name: 'Accent', token: '--opt-accent-fg', desc: '唯一稀缺强调色', badge: 'Scarce Accent', isAccent: true },
 ];
 
 const EXPORT_TOKEN_LIST = [
@@ -494,6 +539,11 @@ const EXPORT_TOKEN_LIST = [
   '--opt-text-muted',
   '--opt-text-subtle',
   '--opt-divider',
+  '--opt-accent-bg',
+  '--opt-accent-fg',
+  '--opt-btn-primary-bg',
+  '--opt-seg-track',
+  '--opt-seg-bg',
   '--opt-status-info',
   '--opt-status-success',
   '--opt-status-warning',
@@ -511,7 +561,7 @@ function buildExportSnippet(): string {
 
   return [
     `<!-- HTML 4D Attributes (Single Source of Truth) -->`,
-    `<html data-theme="${cfg.theme}" data-prism="${cfg.prism}" data-ambient="${cfg.ambient}" data-font="${cfg.font}">`,
+    `<html data-theme="${cfg.theme}" data-prism="${cfg.prism}" data-ambient="${cfg.ambient}" data-font="${cfg.font}"${cfg.reduced ? ' data-optical-reduced="true"' : ''}>`,
     ``,
     `/* Computed Core Tokens for [data-theme="${cfg.theme}"] */`,
     `:root {`,
@@ -531,16 +581,24 @@ function renderSwatches() {
     card.className = 'optical-prism prism-hover rounded-2xl bg-surface-1 p-4 space-y-3';
 
     const preview = document.createElement('div');
-    preview.className = 'h-16 rounded-xl border border-divider';
-    preview.style.backgroundColor = `var(${item.token})`;
+    if (item.isAccent) {
+      preview.className = 'h-14 rounded-xl flex items-center justify-center font-mono text-[11px] font-medium';
+      preview.style.background = 'var(--opt-accent-bg)';
+      preview.style.color = 'var(--opt-accent-fg)';
+      preview.textContent = item.badge;
+    } else {
+      preview.className = 'h-14 rounded-xl flex items-center justify-center font-mono text-[10px] text-ink-subtle';
+      preview.style.backgroundColor = `var(${item.token})`;
+      preview.textContent = item.badge;
+    }
 
     const meta = document.createElement('div');
     const title = document.createElement('div');
-    title.className = 'text-xs font-medium text-ink-primary flex items-center justify-between';
+    title.className = 'text-xs font-medium text-ink-primary flex items-center justify-between gap-1';
     const nameSpan = document.createElement('span');
     nameSpan.textContent = item.name;
     const hexSpan = document.createElement('span');
-    hexSpan.className = 'font-mono text-[11px] text-ink-muted';
+    hexSpan.className = 'font-mono text-[11px] text-ink-muted optical-tabular';
     hexSpan.textContent = hex;
     title.append(nameSpan, hexSpan);
 
@@ -556,19 +614,85 @@ function renderSwatches() {
 
 function syncLabUI() {
   const cfg = getOpticalConfig();
+  const styles = getComputedStyle(document.documentElement);
+  const canvasHex = styles.getPropertyValue('--opt-canvas').trim();
 
   themeButtons.forEach((btn) => {
-    const active = btn.dataset.themeChoice === cfg.theme;
-    btn.setAttribute('aria-selected', String(active));
+    btn.setAttribute('aria-selected', String(btn.dataset.themeChoice === cfg.theme));
+  });
+  const activePreset =
+    cfg.prism === 'apo' ? 'apo' : cfg.ambient === 'off' ? 'quiet' : 'balanced';
+  presetButtons.forEach((btn) => {
+    btn.setAttribute('aria-selected', String(btn.dataset.presetChoice === activePreset));
+  });
+  fontButtons.forEach((btn) => {
+    btn.setAttribute('aria-selected', String(btn.dataset.fontChoice === cfg.font));
   });
 
-  if (labAmbientBtn) labAmbientBtn.textContent = `Ambient: ${cfg.ambient.toUpperCase()}`;
-  if (labApoBtn) labApoBtn.textContent = `APO: ${cfg.prism === 'apo' ? 'ON' : 'OFF'}`;
+  if (labAmbientBtn) labAmbientBtn.setAttribute('aria-pressed', String(cfg.ambient === 'on'));
+  if (labAmbientText) labAmbientText.textContent = `流光: ${cfg.ambient.toUpperCase()}`;
+  if (labAmbientDot) {
+    labAmbientDot.className = `w-1.5 h-1.5 rounded-full shrink-0 ${
+      cfg.ambient === 'on' ? 'bg-status-success' : 'bg-ink-subtle'
+    }`;
+  }
+
+  if (labPrismText) labPrismText.textContent = `APO: ${cfg.prism === 'apo' ? 'ON' : 'OFF'}`;
+  if (labPrismDot) {
+    labPrismDot.className = `w-1.5 h-1.5 rounded-full shrink-0 ${
+      cfg.prism === 'apo' ? 'bg-ink-primary' : 'bg-status-info'
+    }`;
+  }
+
   if (labFontBtn) labFontBtn.textContent = cfg.font === 'inter' ? 'Inter' : 'Geist';
+  if (heroAmbientBtn) {
+    heroAmbientBtn.textContent = cfg.ambient === 'on' ? '关闭常驻流光' : '开启常驻流光';
+  }
+  if (heroApoBtn) {
+    heroApoBtn.textContent = cfg.prism === 'apo' ? '恢复彩色色散' : '切换 APO 单色';
+  }
+
+  const prismDesc = cfg.prism === 'apo' ? 'APO 纯单色消色差' : '彩色色散棱镜';
+  const ambientDesc = cfg.ambient === 'on' ? '常驻流光开启' : '仅悬停聚焦显色';
+  if (themeStatusDesc) {
+    themeStatusDesc.textContent = `当前：${THEME_META[cfg.theme].label} · ${ambientDesc} · ${prismDesc}${cfg.reduced ? ' · 低功耗静止' : ''}`;
+  }
+
+  if (metaPrism) {
+    metaPrism.textContent = cfg.prism === 'apo' ? '单色棱镜 · APO' : '色散棱镜 · ON';
+  }
+  if (metaAmbient) {
+    metaAmbient.textContent = cfg.ambient === 'on' ? '节制常驻流光 · ON' : '常驻流光关闭 · OFF';
+  }
+  if (metaCanvas) metaCanvas.textContent = canvasHex;
+  if (metaFont) metaFont.textContent = cfg.font === 'inter' ? 'Inter' : 'Geist';
+
+  if (labAmbientSwitch) labAmbientSwitch.setAttribute('aria-checked', String(cfg.ambient === 'on'));
+  if (labReducedSwitch) labReducedSwitch.setAttribute('aria-checked', String(cfg.reduced));
+
+  if (labCaSlider && labCaVal && customCaIntensity === null) {
+    const numeric = Number.parseFloat(styles.getPropertyValue('--opt-ca-intensity').trim() || '0.86');
+    labCaSlider.value = numeric.toFixed(2);
+    labCaVal.textContent = numeric.toFixed(2);
+  }
+
   if (fontStackReadout) {
     fontStackReadout.textContent =
       cfg.font === 'inter' ? 'Inter + JetBrains Mono + CJK' : 'Geist + Geist Mono + CJK';
   }
+
+  document.querySelectorAll<HTMLTableRowElement>('[data-row-theme]').forEach((row) => {
+    const rowTheme = row.dataset.rowTheme as OpticalTheme;
+    const isCurrent = rowTheme === cfg.theme;
+    row.setAttribute('aria-current', String(isCurrent));
+    const stateCell = row.querySelector<HTMLElement>('[data-row-state]');
+    if (stateCell) {
+      stateCell.textContent = isCurrent ? 'ACTIVE' : THEME_META[rowTheme].scheme;
+      stateCell.className = `py-3 px-2 font-mono ${
+        isCurrent ? 'text-status-success' : 'text-ink-subtle'
+      }`;
+    }
+  });
 
   renderSwatches();
   if (tokensExportCode) tokensExportCode.textContent = buildExportSnippet();
@@ -580,27 +704,137 @@ subscribeOpticalConfig(syncLabUI);
 syncLabUI();
 initAllOpticalSegmentedControls();
 
+function applyLabTheme(theme: OpticalTheme) {
+  customCaIntensity = null;
+  document.documentElement.style.removeProperty('--opt-ca-intensity');
+  setOpticalConfig({ theme });
+}
+
 themeButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
-    setOpticalConfig({ theme: btn.dataset.themeChoice as OpticalTheme });
+    applyLabTheme(btn.dataset.themeChoice as OpticalTheme);
   });
 });
 
-labAmbientBtn?.addEventListener('click', () => {
+presetButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const choice = btn.dataset.presetChoice;
+    if (choice === 'balanced') setOpticalConfig({ prism: 'on', ambient: 'on' });
+    else if (choice === 'quiet') setOpticalConfig({ prism: 'on', ambient: 'off' });
+    else if (choice === 'apo') setOpticalConfig({ prism: 'apo', ambient: 'on' });
+  });
+});
+
+fontButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setOpticalConfig({ font: btn.dataset.fontChoice as OpticalFontPreset });
+  });
+});
+
+function toggleAmbient() {
   setOpticalConfig({ ambient: getOpticalConfig().ambient === 'on' ? 'off' : 'on' });
-});
-labApoBtn?.addEventListener('click', () => {
+}
+
+function toggleApo() {
   setOpticalConfig({ prism: getOpticalConfig().prism === 'apo' ? 'on' : 'apo' });
-});
+}
+
+labAmbientBtn?.addEventListener('click', toggleAmbient);
+labAmbientSwitch?.addEventListener('click', toggleAmbient);
+heroAmbientBtn?.addEventListener('click', toggleAmbient);
+
+labPrismBtn?.addEventListener('click', toggleApo);
+heroApoBtn?.addEventListener('click', toggleApo);
+
 labFontBtn?.addEventListener('click', () => {
   setOpticalConfig({ font: getOpticalConfig().font === 'geist' ? 'inter' : 'geist' });
+});
+
+labReducedSwitch?.addEventListener('click', () => {
+  setOpticalConfig({ reduced: !getOpticalConfig().reduced });
+});
+
+labCaSlider?.addEventListener('input', () => {
+  const val = Number.parseFloat(labCaSlider.value).toFixed(2);
+  customCaIntensity = val;
+  document.documentElement.style.setProperty('--opt-ca-intensity', val);
+  if (labCaVal) labCaVal.textContent = val;
+  if (tokensExportCode) tokensExportCode.textContent = buildExportSnippet();
+});
+
+/* --- Foundation Elements Interactive Handlers --- */
+document.getElementById('demo-btn-primary')?.addEventListener('click', () => {
+  toasts?.push({ type: 'success', title: 'Primary 操作已触发', description: '实色高反差主按钮，明暗主题自动反色' });
+});
+document.getElementById('demo-btn-tonal')?.addEventListener('click', () => {
+  toasts?.push({ type: 'info', title: 'Tonal 次级操作', description: '无描边实体色阶按压与微抬升反馈' });
+});
+document.getElementById('demo-btn-ghost')?.addEventListener('click', () => {
+  toasts?.push({ type: 'warning', title: 'Ghost 轻量按钮', description: '默认透明，悬停渐入 --opt-surface-hover' });
+});
+
+const labToastTypes: Array<{ type: 'info' | 'success' | 'warning' | 'error'; title: string; description: string }> = [
+  { type: 'info', title: '液态玻璃光学层已就绪', description: '高透背景模糊 + 顶部 1px 玻璃高光折线' },
+  { type: 'success', title: 'WCAG AA 对比度校验通过', description: '当前主题四级文字层级均满足 ≥ 4.5:1' },
+  { type: 'warning', title: '检测到高色散光斑增益', description: '户外强光下推荐切换至 APO 纯单色模式' },
+  { type: 'error', title: '语义危险态最高优先级', description: '即使开启 APO 或关闭常驻流光仍强制显示' },
+];
+let labToastIdx = 0;
+document.getElementById('lab-toast-btn')?.addEventListener('click', () => {
+  const sample = labToastTypes[labToastIdx % labToastTypes.length]!;
+  labToastIdx += 1;
+  toasts?.push(sample);
+});
+
+/* --- Optical Input Invalid Toggle --- */
+const labInputShell = document.getElementById('lab-input-shell');
+const labInputError = document.getElementById('lab-input-error');
+const toggleInvalidBtn = document.getElementById('toggle-invalid-btn');
+let isLabInvalid = false;
+
+toggleInvalidBtn?.addEventListener('click', () => {
+  isLabInvalid = !isLabInvalid;
+  labInputShell?.setAttribute('data-invalid', String(isLabInvalid));
+  if (labInputError) {
+    labInputError.textContent = isLabInvalid ? '1px 语义危险描边已激活（APO 模式下同样强制生效）' : '';
+    labInputError.classList.toggle('opacity-0', !isLabInvalid);
+  }
+  toggleInvalidBtn.textContent = isLabInvalid ? '清除危险状态' : '模拟危险校验';
+});
+
+/* --- DOF Focus Plane Swap --- */
+const labDofA = document.getElementById('lab-dof-a');
+const labDofB = document.getElementById('lab-dof-b');
+
+function focusLabDof(target: 'a' | 'b') {
+  const aActive = target === 'a';
+  labDofA?.setAttribute('data-focused', String(aActive));
+  labDofA?.setAttribute('aria-pressed', String(aActive));
+  labDofA?.classList.toggle('prism-active', aActive);
+
+  labDofB?.setAttribute('data-focused', String(!aActive));
+  labDofB?.setAttribute('aria-pressed', String(!aActive));
+  labDofB?.classList.toggle('prism-active', !aActive);
+}
+
+[
+  [labDofA, 'a'] as const,
+  [labDofB, 'b'] as const,
+].forEach(([el, key]) => {
+  el?.addEventListener('click', () => focusLabDof(key));
+  el?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      focusLabDof(key);
+    }
+  });
 });
 
 document.querySelectorAll<HTMLTableRowElement>('[data-row-theme]').forEach((row) => {
   const apply = () => {
     const theme = row.dataset.rowTheme as OpticalTheme;
-    setOpticalConfig({ theme });
-    toasts?.push({ type: 'info', title: `已切换至 ${theme}`, description: 'WebGL 着色器与 Design Tokens 已实时同步' });
+    applyLabTheme(theme);
+    toasts?.push({ type: 'info', title: `已切换至 ${THEME_META[theme].label}`, description: 'WebGL 着色器与 Design Tokens 已实时同步' });
   };
   row.addEventListener('click', apply);
   row.addEventListener('keydown', (e) => {

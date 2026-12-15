@@ -23,7 +23,7 @@
   <div id="optical-viewport">
     <!-- Responsive Sticky Navigation -->
     <header class="optical-flat-nav">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="max-w-7xl mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex items-center gap-3 min-w-0">
           <a href="../index.html" class="flex items-center gap-2 text-ink-primary optical-ca-text">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 76 65" fill="currentColor" aria-hidden="true">
@@ -34,15 +34,15 @@
           <span class="hidden sm:inline-block text-[11px] font-mono px-2 py-0.5 rounded-full bg-surface-1 text-ink-muted">v3.0</span>
         </div>
 
-        <div class="optical-seg-group bg-surface-1 gap-0.5 overflow-x-auto max-w-full" role="radiogroup" aria-label="Theme Variant">
+        <div class="optical-seg-group gap-0.5 overflow-x-auto max-w-full" role="radiogroup" aria-label="Theme Variant">
           <button type="button" data-theme-choice="oled" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="true">OLED 黑</button>
           <button type="button" data-theme-choice="white" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="false">光学白</button>
           <button type="button" data-theme-choice="deep-cyan" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="false">深青蓝</button>
         </div>
 
         <div class="flex items-center gap-1.5">
-          <button type="button" id="nav-apo-btn" class="optical-btn-tonal px-2.5 py-1.5 rounded-full text-xs font-mono cursor-pointer" aria-pressed="false">APO</button>
-          <button type="button" id="nav-font-btn" class="optical-btn-tonal px-2.5 py-1.5 rounded-full text-xs font-mono cursor-pointer">Geist</button>
+          <button type="button" id="nav-apo-btn" class="optical-btn-tonal min-w-[78px] text-center whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-mono cursor-pointer" aria-pressed="false">APO: OFF</button>
+          <button type="button" id="nav-font-btn" class="optical-btn-tonal min-w-[58px] text-center whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-mono cursor-pointer">Geist</button>
           <button type="button" id="open-cmd-btn" class="optical-btn-primary px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer flex items-center gap-1.5">
             <span>命令</span>
             <kbd class="font-mono text-[10px] opacity-75">⌘K</kbd>
@@ -51,7 +51,7 @@
       </div>
     </header>
 
-    <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-12 pb-28 space-y-16">
+    <main class="max-w-7xl mx-auto px-4 sm:px-8 pt-12 pb-28 space-y-16">
       <!-- Hero -->
       <section class="max-w-3xl">
         <div class="text-xs font-mono text-ink-subtle mb-3">SINGLE SOURCE OF TRUTH · 10 CORE COMPONENTS</div>
@@ -71,7 +71,7 @@
         </div>
 
         <div id="prompt-box" class="optical-prism prism-hover prism-focus-within rounded-2xl bg-surface-1 p-4 transition-colors" data-invalid="false">
-          <div id="prompt-chips" class="flex flex-wrap items-center gap-1.5 mb-3"></div>
+          <div id="prompt-chips" class="flex flex-wrap items-center gap-1.5 mb-3 min-h-[28px]"></div>
           <label for="optical-prompt-input" class="sr-only">输入 AI 指令</label>
           <textarea
             id="optical-prompt-input"
@@ -80,14 +80,12 @@
             class="w-full resize-none bg-transparent text-sm text-ink-primary leading-relaxed focus:outline-none"
           ></textarea>
 
-          <div id="prompt-error" class="optical-field-error hidden mt-1" role="alert">
-            请输入至少 2 个字符再提交。
-          </div>
+          <div id="prompt-error" class="optical-field-error min-h-[18px] mt-1 transition-opacity duration-150 opacity-0" role="alert" aria-live="polite"></div>
 
           <div class="mt-3 pt-3 border-t border-divider flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" id="add-chip-btn" class="optical-btn-tonal px-2.5 py-1 rounded-full text-xs cursor-pointer">+ 添加上下文</button>
-              <button type="button" id="cycle-model-btn" class="optical-btn-ghost px-2.5 py-1 rounded-full text-xs font-mono cursor-pointer">Model: optical-v3-pro</button>
+              <button type="button" id="cycle-model-btn" class="optical-btn-ghost min-w-[186px] text-left whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-mono cursor-pointer">Model: optical-v3-pro</button>
             </div>
             <button type="button" id="run-prompt-btn" class="optical-btn-primary px-4 py-1.5 rounded-full text-xs font-medium cursor-pointer">执行指令 ↵</button>
           </div>
@@ -105,7 +103,7 @@
                 <div class="text-sm font-medium text-ink-primary">光学预设模式</div>
                 <div class="text-xs text-ink-muted mt-0.5">一键联动 Prism 与 Ambient 属性</div>
               </div>
-              <div class="optical-seg-group bg-surface-2 gap-0.5" role="radiogroup" aria-label="Optical Preset">
+              <div class="optical-seg-group gap-0.5" role="radiogroup" aria-label="Optical Preset">
                 <button type="button" data-preset="balanced" class="optical-seg-tab px-2.5 py-1 text-[11px] font-mono cursor-pointer" aria-selected="true">BALANCED</button>
                 <button type="button" data-preset="restrained" class="optical-seg-tab px-2.5 py-1 text-[11px] font-mono cursor-pointer" aria-selected="false">QUIET</button>
                 <button type="button" data-preset="apo" class="optical-seg-tab px-2.5 py-1 text-[11px] font-mono cursor-pointer" aria-selected="false">APO</button>
@@ -144,11 +142,11 @@
             </div>
 
             <div class="rounded-xl bg-surface-2 p-4 flex items-center justify-between gap-3">
-              <div>
+              <div class="min-w-0 flex-1">
                 <div class="text-xs font-mono text-ink-subtle">ACTIVE CONFIG</div>
-                <div id="config-readout" class="text-xs font-mono text-ink-primary mt-1">oled · prism:on · ambient:on · geist</div>
+                <div id="config-readout" class="text-xs font-mono text-ink-primary mt-1 min-h-[2.25rem] leading-relaxed">oled · prism:on · ambient:on · geist</div>
               </div>
-              <span class="text-xs font-mono px-2 py-1 rounded bg-surface-3 text-ink-secondary" id="refract-badge">css-fallback</span>
+              <span class="shrink-0 whitespace-nowrap text-xs font-mono px-2 py-1 rounded bg-surface-3 text-ink-secondary" id="refract-badge">css-fallback</span>
             </div>
           </div>
         </div>
@@ -238,33 +236,50 @@
         </div>
       </section>
 
-      <!-- 05 // Zero-Graying Telemetry Table -->
+      <!-- 05 // High-Density Zero-Graying Telemetry Table -->
       <section aria-labelledby="sec-05-title" class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="sec-05-title" class="text-xs font-mono uppercase tracking-wider text-ink-subtle">05 // 零灰化遥测数据表</h2>
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-mono uppercase tracking-wider text-ink-subtle mb-1">05 // HIGH-DENSITY TELEMETRY TABLE</div>
+            <h2 id="sec-05-title" class="text-xl font-medium tracking-tight text-ink-primary">全基调零发灰精密数据表</h2>
+          </div>
           <div class="flex flex-wrap items-center gap-2">
-            <div class="optical-seg-group bg-surface-1 gap-0.5" role="radiogroup" aria-label="状态筛选">
+            <div class="optical-seg-group gap-0.5" role="radiogroup" aria-label="状态筛选">
               <button type="button" data-status-filter="all" class="optical-seg-tab px-2.5 py-1 text-xs cursor-pointer" aria-selected="true">全部</button>
-              <button type="button" data-status-filter="healthy" class="optical-seg-tab px-2.5 py-1 text-xs cursor-pointer" aria-selected="false">正常</button>
-              <button type="button" data-status-filter="degraded" class="optical-seg-tab px-2.5 py-1 text-xs cursor-pointer" aria-selected="false">告警</button>
+              <button type="button" data-status-filter="ready" class="optical-seg-tab px-2.5 py-1 text-xs cursor-pointer" aria-selected="false">Ready</button>
+              <button type="button" data-status-filter="degraded" class="optical-seg-tab px-2.5 py-1 text-xs cursor-pointer" aria-selected="false">Degraded</button>
             </div>
-            <label for="table-filter" class="sr-only">按节点名筛选</label>
-            <input id="table-filter" type="search" placeholder="筛选节点..." class="px-3 py-1.5 rounded-full bg-surface-1 text-xs text-ink-primary w-40" />
+            <label for="table-filter" class="sr-only">筛选节点或区域</label>
+            <div class="relative flex items-center">
+              <svg class="w-3.5 h-3.5 text-ink-subtle absolute left-3 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input id="table-filter" type="search" placeholder="筛选节点或区域..." class="pl-8 pr-3 py-1.5 rounded-full bg-surface-1 text-xs text-ink-primary w-44 focus:outline-none" />
+            </div>
           </div>
         </div>
 
-        <div class="rounded-2xl bg-surface-1 overflow-x-auto">
-          <table class="optical-table w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="text-ink-subtle font-mono border-b border-divider">
-                <th class="py-3 px-4 font-normal">NODE</th>
-                <th class="py-3 px-4 font-normal">REGION</th>
-                <th class="py-3 px-4 font-normal">LATENCY</th>
-                <th class="py-3 px-4 font-normal">STATUS</th>
-              </tr>
-            </thead>
-            <tbody id="telemetry-tbody"></tbody>
-          </table>
+        <div id="table-collapse" class="optical-collapse border-t border-b border-divider">
+          <div id="table-scroll-wrap" class="overflow-x-auto">
+            <table class="optical-table w-full table-fixed text-left border-collapse text-xs">
+              <thead>
+                <tr class="text-[11px] text-ink-subtle font-mono border-b border-divider">
+                  <th class="w-[28%] py-3.5 px-3 font-normal">DEPLOYMENT / NODE</th>
+                  <th class="w-[18%] py-3.5 px-3 font-normal">STATUS</th>
+                  <th class="w-[24%] py-3.5 px-3 font-normal">REGION</th>
+                  <th class="w-[16%] py-3.5 px-3 font-normal text-right">P99 LATENCY</th>
+                  <th class="w-[14%] py-3.5 px-3 font-normal text-right">FRAME RATE</th>
+                </tr>
+              </thead>
+              <tbody id="telemetry-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-subtle">
+          <span>悬停任意行仅降低其余行单元格透明度（opacity 0.36），零模糊且浅色模式绝不发灰</span>
+          <span>点击任意行联动滑出详情抽屉 →</span>
         </div>
       </section>
 
@@ -273,18 +288,21 @@
         <h2 id="sec-06-title" class="text-xs font-mono uppercase tracking-wider text-ink-subtle">06 // 同色融出代码块</h2>
         <div class="rounded-2xl bg-surface-1 overflow-hidden">
           <div class="px-4 py-2.5 border-b border-divider flex flex-wrap items-center justify-between gap-2">
-            <div class="optical-seg-group bg-surface-2 gap-0.5 overflow-x-auto" role="tablist" aria-label="代码示例">
-              <button type="button" data-code-tab="tailwind" role="tab" aria-selected="true" class="optical-seg-tab px-3 py-1 text-xs font-mono cursor-pointer">globals.css</button>
-              <button type="button" data-code-tab="react" role="tab" aria-selected="false" class="optical-seg-tab px-3 py-1 text-xs font-mono cursor-pointer">layout.tsx</button>
-              <button type="button" data-code-tab="vanilla" role="tab" aria-selected="false" class="optical-seg-tab px-3 py-1 text-xs font-mono cursor-pointer">engine.ts</button>
+            <div class="flex items-center gap-1 overflow-x-auto" role="tablist" aria-label="代码示例">
+              <button type="button" data-code-tab="tailwind" role="tab" aria-selected="true" class="optical-file-tab text-xs font-mono whitespace-nowrap cursor-pointer">globals.css</button>
+              <button type="button" data-code-tab="react" role="tab" aria-selected="false" class="optical-file-tab text-xs font-mono whitespace-nowrap cursor-pointer">layout.tsx</button>
+              <button type="button" data-code-tab="vanilla" role="tab" aria-selected="false" class="optical-file-tab text-xs font-mono whitespace-nowrap cursor-pointer">engine.ts</button>
             </div>
-            <button type="button" id="copy-code-btn" class="optical-btn-tonal px-3 py-1 rounded-full text-xs font-mono cursor-pointer">Copy</button>
+            <button type="button" id="copy-code-btn" class="optical-btn-ghost px-3 py-1 rounded-lg text-xs font-mono cursor-pointer">Copy</button>
           </div>
 
           <div class="relative">
-            <pre id="code-viewport" class="p-4 text-xs font-mono text-ink-secondary overflow-x-auto leading-relaxed max-h-44 overflow-hidden transition-[max-height] duration-300"><code id="code-content"></code></pre>
-            <div id="code-melt" class="optical-melt-surface-1 absolute inset-x-0 bottom-0 h-16 flex items-end justify-center pb-2">
-              <button type="button" id="code-expand-btn" class="optical-btn-tonal px-3 py-1 rounded-full text-xs cursor-pointer">展开全部代码 ↓</button>
+            <div id="code-viewport" class="optical-collapse" style="height: 176px">
+              <pre id="code-pre" class="p-4 pb-12 text-xs font-mono text-ink-secondary overflow-x-auto leading-relaxed"><code id="code-content" class="optical-collapse-content block"></code></pre>
+            </div>
+            <div id="code-melt-veil" class="optical-melt-surface-1 pointer-events-none absolute inset-x-0 bottom-0 h-16 transition-opacity duration-300 opacity-100" aria-hidden="true"></div>
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-12 flex items-end justify-center pb-2.5">
+              <button type="button" id="code-expand-btn" class="optical-btn-tonal pointer-events-auto min-w-[124px] text-center whitespace-nowrap px-3 py-1 rounded-full text-xs cursor-pointer">展开全部代码 ↓</button>
             </div>
           </div>
         </div>
@@ -295,15 +313,15 @@
         <div class="rounded-2xl bg-surface-1 p-5 space-y-4">
           <div class="flex items-center justify-between gap-2">
             <h2 id="sec-07-title" class="text-xs font-mono uppercase tracking-wider text-ink-subtle">07 // 单色遥测面积图</h2>
-            <div class="optical-seg-group bg-surface-2 gap-0.5" role="radiogroup" aria-label="图表指标切换">
+            <div class="optical-seg-group gap-0.5" role="radiogroup" aria-label="图表指标切换">
               <button type="button" data-chart-series="frame" class="optical-seg-tab px-2.5 py-0.5 text-[11px] font-mono cursor-pointer" aria-selected="true">Frame ms</button>
               <button type="button" data-chart-series="edge" class="optical-seg-tab px-2.5 py-0.5 text-[11px] font-mono cursor-pointer" aria-selected="false">Edge ms</button>
             </div>
           </div>
 
-          <div class="flex items-baseline justify-between">
-            <div id="chart-readout" class="text-2xl font-mono optical-tabular text-ink-primary">6.4 ms</div>
-            <div id="chart-sample-label" class="text-xs font-mono text-ink-muted">Hover chart to inspect</div>
+          <div class="flex items-baseline justify-between gap-2">
+            <div id="chart-readout" class="text-2xl font-mono optical-tabular whitespace-nowrap text-ink-primary">6.4 ms</div>
+            <div id="chart-sample-label" class="text-xs font-mono optical-tabular text-right min-w-[152px] whitespace-nowrap text-ink-muted">Hover chart to inspect</div>
           </div>
 
           <svg id="optical-chart" viewBox="0 0 360 120" class="w-full h-32 overflow-visible cursor-crosshair" role="img" aria-label="单色遥测面积图">
@@ -324,24 +342,26 @@
         </div>
 
         <div class="rounded-2xl bg-surface-1 p-5 flex flex-col justify-between gap-5">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <h2 class="text-xs font-mono uppercase tracking-wider text-ink-subtle">08 // 日蚀加载与微光骨架</h2>
-            <button type="button" id="toggle-skeleton-btn" class="optical-btn-tonal px-2.5 py-1 rounded-full text-xs cursor-pointer">模拟加载完成</button>
+            <button type="button" id="toggle-skeleton-btn" class="optical-btn-tonal min-w-[104px] text-center whitespace-nowrap px-2.5 py-1 rounded-full text-xs cursor-pointer">模拟加载完成</button>
           </div>
 
-          <div class="flex items-center gap-5">
+          <div class="flex items-center gap-5 min-h-[60px]">
             <div class="relative w-12 h-12 flex items-center justify-center shrink-0" aria-label="Loading">
               <div class="optical-eclipse-halo absolute inset-0 rounded-full"></div>
               <div class="relative w-7 h-7 rounded-full" style="background: var(--opt-eclipse-core)"></div>
             </div>
-            <div id="skeleton-panel" class="flex-1 space-y-2.5">
-              <div class="optical-shimmer h-3 w-3/4 rounded-full"></div>
-              <div class="optical-shimmer h-3 w-1/2 rounded-full"></div>
-              <div class="optical-shimmer h-3 w-5/6 rounded-full"></div>
-            </div>
-            <div id="loaded-panel" class="hidden flex-1 space-y-1">
-              <div class="text-sm font-medium text-ink-primary">光学管线同步完成</div>
-              <div class="text-xs text-ink-muted">零布局抖动切换至真实内容状态。</div>
+            <div class="flex-1 min-w-0 min-h-[60px] flex items-center">
+              <div id="skeleton-panel" class="w-full space-y-2.5">
+                <div class="optical-shimmer h-3 w-3/4 rounded-full"></div>
+                <div class="optical-shimmer h-3 w-1/2 rounded-full"></div>
+                <div class="optical-shimmer h-3 w-5/6 rounded-full"></div>
+              </div>
+              <div id="loaded-panel" class="hidden w-full space-y-1">
+                <div class="text-sm font-medium text-ink-primary">光学管线同步完成</div>
+                <div class="text-xs text-ink-muted">零布局抖动切换至真实内容状态。</div>
+              </div>
             </div>
           </div>
 

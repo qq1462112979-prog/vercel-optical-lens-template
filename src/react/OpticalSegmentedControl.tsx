@@ -45,7 +45,7 @@ export function OpticalSegmentedControl<T extends string>({
       ref={groupRef}
       role="radiogroup"
       aria-label={ariaLabel}
-      className={`optical-seg-group bg-surface-1 ${className}`.trim()}
+      className={`optical-seg-group ${className}`.trim()}
     >
       <span className="optical-seg-indicator" aria-hidden="true" />
       {options.map((opt) => {

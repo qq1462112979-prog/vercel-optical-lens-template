@@ -74,8 +74,8 @@ All text tiers and semantic status colors are calibrated for **WCAG 2.1 AA (≥ 
 | **Z0 Canvas** | `0` | Solid canvas (`--opt-canvas`). Hosts WebGL hero shaders or base grids. |
 | **Z1 Solid Surfaces** | `10` / `25` | 100% opaque tonal cards (`surface-1`, `surface-2`). Defocused cards apply `--opt-dof-card-filter` (brightness dim in dark themes; saturation/contrast soften in white theme so light cards never turn muddy gray). |
 | **Z1-Edge Progressive Blur** | `--opt-z-progressive-blur` (`40`) | Fixed 3-layer top / 1-layer bottom gradient blur scrims that gently dissolve scrolled content; collapses automatically on `<768px` mobile and disables under `prefers-reduced-motion`. |
-| **Z2 Sticky Navigation** | `--opt-z-nav` (`50`) | `.optical-flat-nav` with `blur(12px)` and hairline `--opt-divider` bottom border. |
-| **Z3 Stacked Toasts** | `--opt-z-toast` (`60`) | High-translucency `.optical-liquid-glass` floating cards (`50%–72%` glass veil, `blur(22px) saturate(185%)`, dual-layer specular bevel highlight, and localized left-edge semantic diffuse glow) with contiguous 76px hover hitboxes and depth-of-field scaling on background stack items. |
+| **Z2 Sticky Navigation** | `--opt-z-nav` (`50`) | Borderless `.optical-flat-nav` with `blur(12px)` and soft bottom fade into canvas (zero hard bottom divider). |
+| **Z3 Stacked Toasts** | `--opt-z-toast` (`60`) | High-translucency `.optical-liquid-glass` floating cards (`blur(22px) saturate(185%)`, 155° `--opt-glass-rim` directional refraction edge, localized dot glow) using unified single-layer GPU `transform` (`--toast-y`/`--toast-scale`) and pure `opacity` stack depth (zero `filter: blur()` teardown or text re-rasterization snap). |
 | **Z4 Floating Drawer** | `--opt-z-drawer` (`75`) | Inset 12px floating solid `surface-2` panel (`rounded-2xl`) reusing `.optical-prism.prism-hover`. |
 | **Z5 Command Palette (⌘K)** | `--opt-z-palette` (`80`) | Centered `.optical-liquid-glass` modal. Opening Z4 or Z5 applies shallow DOF blur AND native `inert` to `#optical-viewport`. |
 
@@ -84,25 +84,32 @@ All text tiers and semantic status colors are calibrated for **WCAG 2.1 AA (≥ 
 ## 5. Component Stylings
 
 - **Prism Containers (`.optical-prism`)**:
-  - `::before` renders a **1px flush cursor spotlight** by placing radial-gradients directly in `background` (with only a simple 2-layer `content-box` XOR `border-box` border mask — never a 3-layer `mask-composite`), ensuring strictly `rgba(0, 0, 0, 0)` outside the cursor radius so Chromium/Skia can never bleed faint halos onto distant rounded corners. Strictly gated to `@media (hover: hover) and (pointer: fine)`.
-  - `::after` renders optional ambient breathing flow (`data-ambient="on"`), a clean uniform 1px monochrome perimeter in APO mode (`data-prism="apo"`), or a high-priority **1px semantic danger rim** (`[data-invalid="true"]`) that always overrides APO and ambient settings.
+  - `::before` renders a **1px flush cursor spotlight** by placing radial-gradients directly in `background` (with only a simple 2-layer `content-box` XOR `no-clip` border mask — never a 3-layer `mask-composite`, and using `mask-clip: content-box, no-clip` with `border-box` fallback so the outer rounded corner is anti-aliased once by `border-radius: inherit` rather than squared to `alpha^2` by double outer clipping), ensuring strictly `rgba(0, 0, 0, 0)` outside the cursor radius so Chromium/Skia can never bleed faint halos onto distant rounded corners or pinch curved corners thinner than straight edges. Strictly gated to `@media (hover: hover) and (pointer: fine)`.
+  - `::after` renders optional ambient breathing flow (`data-ambient="on"` — chromatic conic arcs in standard mode, or pure monochrome directional arcs in `data-prism="apo"` with zero static box borders), or a high-priority **1px semantic danger rim** (`[data-invalid="true"]`) that always overrides APO and ambient settings.
+  - Liquid glass surfaces (`.optical-liquid-glass`) use a **155° directional 1px refraction rim** (`--opt-glass-rim`, 2-layer border mask) instead of uniform `inset` wireframe outlines.
   - **Rule**: Never put `overflow: hidden` directly on `.optical-prism` if children need outer focus outlines; keep `border-radius` consistent across parent and pseudo-elements.
-- **Segmented Controls (`.optical-seg-group`)**:
-  - Pill-shaped radio/tab bars with a hardware-accelerated gliding `.optical-seg-indicator` pill (`translate3d` + `width` transition using `--opt-ease`), zero initial mount jump, and ARIA `ArrowLeft`/`ArrowRight`/`Home`/`End` keyboard navigation.
+- **Segmented Controls (`.optical-seg-group`) vs File Tabs (`.optical-file-tab`)**:
+  - Use `.optical-seg-group` (borderless flat pill bar with `--opt-seg-track` & gliding `.optical-seg-indicator`) for 2–3 mutually exclusive mode/state switches (`OLED / White / Deep Cyan`, `BALANCED / QUIET / APO`, chart metric switches).
+  - Use `.optical-file-tab` (flat rounded-lg active fill `--opt-seg-bg`, no outer pill track) for multi-file code headers and document tab bars to avoid nested pill-in-pill clutter.
 - **Buttons**: Pill-shaped (`rounded-full`) borderless tonal buttons:
   - Primary (`.optical-btn-primary`): High-contrast inverted ink (`#ffffff` on OLED, `#090b10` on White).
   - Tonal (`.optical-btn-tonal`): Subtle solid fill (`--opt-btn-tonal-bg`), lifts on hover.
   - Ghost (`.optical-btn-ghost`): Transparent default, `--opt-surface-hover` fill on hover.
-- **Data Tables (`.optical-table`)**: Never blur non-hovered rows (prevents gray smearing); instead dim non-hovered cell opacity to `0.38` on fine-pointer hover.
+- **Data Tables (`.optical-table`)**: Prefer borderless flush canvas layout bounded by hairline `border-t border-b border-divider`; never blur non-hovered rows (prevents gray smearing) — instead dim non-hovered cell opacity to `0.36` on fine-pointer hover.
 - **Overlay Scrollbars (`.optical-scroll-root`)**: Zero-layout-shift floating 4px thumb that wakes on scroll/hover and pairs with same-color `.optical-melt-surface-1/2` bottom gradients.
 
 ---
 
-## 6. Do's & Don'ts
+## 6. Do's & Don'ts (Including Zero-CLS Layout Stability)
 
 - **DO** use Tailwind v4 semantic utilities (`bg-canvas`, `bg-surface-1`, `text-ink-primary`, `text-ink-muted`, `border-divider`) mapped in `src/core/tailwind-theme.css`.
 - **DO** inject `getOpticalInitScript()` synchronously in `<head>` for SSR frameworks to prevent initial theme flicker.
 - **DO** pair Optical visual classes with headless accessible primitives (Radix UI, `cmdk`, `sonner`) for complex production dialogs, comboboxes, and toasts.
+- **DO** enforce **Zero-CLS (Zero Unintended Layout Shift)** on all stateful controls and data views:
+  - Lock dynamic status buttons (`APO: ON/OFF`, `Copy/Copied`, `Model` cyclers, skeleton toggles) with explicit `min-w` + `whitespace-nowrap`.
+  - Apply `.optical-tabular` (`font-variant-numeric: tabular-nums`) to all live counters, metrics, and chart readouts.
+  - Reserve fixed slots (`min-h`) for inline validation errors, empty chip bars, and skeleton-to-content swaps so state toggles never push surrounding sections.
+  - For variable-height disclosures and borderless filterable tables (`table-fixed`), animate measured pixel `height` cleanly via `.optical-collapse` (`--opt-ease`, with an inner `overflow-x-auto` wrapper when horizontal scroll is needed) instead of leaving awkward empty gaps with oversized `min-h` or `max-height` hacks.
 - **DON'T** apply `overflow-x: hidden` on `html`/`body` (use `overflow-x: clip` to preserve `position: sticky`).
 - **DON'T** leave `will-change: transform, filter` permanently on `#optical-viewport` (it consumes VRAM and breaks inner `position: fixed` elements).
 - **DON'T** load Tailwind Play CDN (`cdn.tailwindcss.com`) or blocking third-party font CDNs in production builds.

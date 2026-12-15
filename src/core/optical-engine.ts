@@ -643,7 +643,7 @@ export function createToastStackController(
     const t = setTimeout(() => {
       exitTimers.delete(item.slotEl);
       item.slotEl.remove();
-    }, 260);
+    }, 280);
     exitTimers.set(item.slotEl, t);
   }
 
@@ -686,7 +686,14 @@ export function createToastStackController(
     items.unshift(item);
     stackEl.prepend(slotEl);
 
-    // Force initial entering style frame, then promote to open for smooth enter transition
+    while (items.length > maxVisible) {
+      const dropped = items.pop();
+      if (dropped) removeItemNode(dropped, false);
+    }
+
+    syncIndices();
+
+    // Commit initial entering style against final stack indices, then promote on next frame
     void slotEl.offsetHeight;
     if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
       window.requestAnimationFrame(() => {
@@ -698,12 +705,6 @@ export function createToastStackController(
       slotEl.setAttribute('data-state', 'open');
     }
 
-    while (items.length > maxVisible) {
-      const dropped = items.pop();
-      if (dropped) removeItemNode(dropped, false);
-    }
-
-    syncIndices();
     return id;
   }
 
@@ -945,8 +946,11 @@ export function initOpticalScrollArea(rootEl: HTMLElement): OpticalScrollControl
    5. GLIDING SEGMENTED CONTROL INDICATOR CONTROLLER
    ============================================================================ */
 
+const segmentedControllers = new WeakMap<HTMLElement, OpticalSegmentedController>();
+
 /**
  * Mounts a smoothly gliding pill indicator inside an `.optical-seg-group` container.
+ * - Idempotent: repeated calls on the same element return the existing controller without leaking listeners or breaking transitions
  * - Automatically tracks `.optical-seg-tab[aria-selected="true"]` changes via MutationObserver
  * - Syncs pill geometry on resize or font preset change without initial mount jump
  * - Adds ARIA ArrowLeft / ArrowRight / Home / End keyboard navigation
@@ -955,6 +959,9 @@ export function initOpticalSegmentedControl(
   groupEl: HTMLElement
 ): OpticalSegmentedController | null {
   if (!isBrowser()) return null;
+
+  const existing = segmentedControllers.get(groupEl);
+  if (existing) return existing;
 
   let indicator = groupEl.querySelector<HTMLElement>(':scope > .optical-seg-indicator');
   let createdIndicator = false;
@@ -1053,7 +1060,13 @@ export function initOpticalSegmentedControl(
     ro.observe(groupEl);
   }
 
-  const unsubFont = subscribeOpticalConfig(() => scheduleUpdate(false));
+  let lastFont = getOpticalConfig().font;
+  const unsubFont = subscribeOpticalConfig((next) => {
+    if (next.font !== lastFont) {
+      lastFont = next.font;
+      scheduleUpdate(false);
+    }
+  });
 
   if (document.fonts && typeof document.fonts.ready?.then === 'function') {
     document.fonts.ready.then(() => scheduleUpdate(false)).catch(() => {});
@@ -1061,7 +1074,7 @@ export function initOpticalSegmentedControl(
 
   update(false);
 
-  return {
+  const controller: OpticalSegmentedController = {
     update,
     destroy() {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
@@ -1071,13 +1084,17 @@ export function initOpticalSegmentedControl(
       ro?.disconnect();
       unsubFont();
       if (createdIndicator) ind.remove();
+      segmentedControllers.delete(groupEl);
     },
   };
+
+  segmentedControllers.set(groupEl, controller);
+  return controller;
 }
 
 /**
  * Convenience helper to initialize gliding pill indicators on all `.optical-seg-group`
- * elements within `root`. Safe in SSR.
+ * elements within `root`. Safe in SSR and idempotent across repeated calls.
  */
 export function initAllOpticalSegmentedControls(
   root?: Document | HTMLElement
@@ -1085,12 +1102,17 @@ export function initAllOpticalSegmentedControls(
   if (!isBrowser()) return () => {};
   const target = root ?? document;
   const groups = Array.from(target.querySelectorAll<HTMLElement>('.optical-seg-group'));
-  const controllers = groups
-    .map((g) => initOpticalSegmentedControl(g))
-    .filter((c): c is OpticalSegmentedController => c !== null);
+  const newlyCreated: OpticalSegmentedController[] = [];
+
+  for (const g of groups) {
+    if (!segmentedControllers.has(g)) {
+      const ctrl = initOpticalSegmentedControl(g);
+      if (ctrl) newlyCreated.push(ctrl);
+    }
+  }
 
   return () => {
-    controllers.forEach((c) => c.destroy());
+    newlyCreated.forEach((c) => c.destroy());
   };
 }
 
