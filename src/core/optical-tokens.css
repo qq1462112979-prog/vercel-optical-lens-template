@@ -475,10 +475,26 @@
     opacity: 1;
   }
 
-  /* Global Keyboard-Only :focus-visible A11y Ring */
-  :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  /* Global Keyboard-Only :focus-visible A11y Ring (buttons, links, non-text controls) */
+  :where(
+    a,
+    button,
+    select,
+    summary,
+    [tabindex],
+    input:is([type="checkbox"], [type="radio"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="file"])
+  ):focus-visible {
     outline: 1.5px solid var(--opt-focus-outline);
     outline-offset: 2px;
+  }
+
+  /* Text-entry inputs match :focus-visible even on mouse click; suppress harsh UA/offset rings
+     so tonal surface elevation or .optical-prism.prism-focus-within expresses focus cleanly */
+  :where(
+    textarea,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"])
+  ):focus-visible {
+    outline: none;
   }
 
   /* Cross-Browser Thin Scrollbars */
@@ -905,6 +921,11 @@
 
   .optical-prism.prism-focus-within:has(textarea:focus, input:focus) {
     background-color: var(--opt-surface-2);
+  }
+
+  .optical-prism.prism-focus-within :is(input, textarea):focus,
+  .optical-prism.prism-focus-within :is(input, textarea):focus-visible {
+    outline: none;
   }
 
   /* Fine-Pointer Hover Spotlight Isolation (Zero pigment outside cursor spotlight radius) */

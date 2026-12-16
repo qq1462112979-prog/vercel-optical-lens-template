@@ -34,6 +34,7 @@
 | 精密数据表 | 无外框齐平画布布局 + 悬停仅将非当前行单元格降为 `opacity: 0.36` | 给非悬停行加 `filter: blur()`（浅色主题会发灰糊成一团） |
 | 抽屉 / 模态框打开 | 同步调用 `setViewportOverlayState(true)` 对 `#optical-viewport` 施加景深与原生 `inert` | 只盖半透明遮罩而不锁底层键盘焦点 |
 | 胶囊按钮交互（`.optical-btn-*`） | 仅靠实色悬停明度变化与按压缩放表达层级反馈 | 给小尺寸 `rounded-full` 按钮叠加 `.optical-prism`（聚光灯直径过大导致 360° 全亮、半圆端显细） |
+| 文本输入框聚焦（`input` / `textarea`） | 靠实色色阶抬升（`focus:bg-surface-2` / `focus-within:bg-surface-3`）+ `.optical-prism.prism-focus-within` 1px 流光表达聚焦 | 给文本输入框或其容器加 `focus-visible:outline` / `outline-offset-2`（文本输入框点击即触发 `:focus-visible`，会套出双层亮白外框） |
 | 桌面端主容器宽度 | 默认 `max-w-7xl mx-auto px-4 sm:px-8`（移动端自适应） | 过窄的 `max-w-4xl` / `max-w-5xl` 浪费宽屏空间 |
 
 ### 2.3 零布局抖动（Zero-CLS）要求

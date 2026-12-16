@@ -253,7 +253,7 @@
                 <label for="lab-demo-input" class="text-xs font-mono text-ink-subtle">OPTICAL INPUT &amp; VALIDATION</label>
                 <button type="button" id="toggle-invalid-btn" class="optical-btn-ghost min-w-[104px] text-center whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] cursor-pointer">模拟危险校验</button>
               </div>
-              <div id="lab-input-shell" class="optical-prism prism-hover prism-focus-within rounded-xl bg-surface-2 px-3.5 py-2.5 has-[:focus-visible]:outline has-[:focus-visible]:outline-[1.5px] has-[:focus-visible]:outline-[var(--opt-focus-outline)] has-[:focus-visible]:outline-offset-2" data-invalid="false">
+              <div id="lab-input-shell" class="optical-prism prism-hover prism-focus-within rounded-xl bg-surface-2 px-3.5 py-2.5 transition-colors focus-within:bg-surface-3" data-invalid="false">
                 <input
                   id="lab-demo-input"
                   type="text"
@@ -400,7 +400,7 @@
             <!-- Canvas Seed -->
             <div class="lg:col-span-3 space-y-2">
               <label for="custom-canvas-hex" class="block text-[11px] font-mono text-ink-subtle">Z0 CANVAS · 主画布底色</label>
-              <div class="rounded-xl bg-surface-2 px-2.5 py-1.5 flex items-center gap-2.5 has-[:focus-visible]:outline has-[:focus-visible]:outline-[1.5px] has-[:focus-visible]:outline-[var(--opt-focus-outline)] has-[:focus-visible]:outline-offset-2">
+              <div class="rounded-xl bg-surface-2 px-2.5 py-1.5 flex items-center gap-2.5 transition-colors focus-within:bg-surface-3">
                 <input id="custom-canvas-color" type="color" value="#030202" aria-label="Pick canvas color" class="optical-color-input w-7 h-7 rounded-lg cursor-pointer shrink-0" />
                 <input id="custom-canvas-hex" type="text" value="#030202" maxlength="7" spellcheck="false" class="w-full bg-transparent border-0 outline-none text-xs font-mono text-ink-primary uppercase" />
               </div>
@@ -409,7 +409,7 @@
             <!-- Accent Seed -->
             <div class="lg:col-span-3 space-y-2">
               <label for="custom-accent-hex" class="block text-[11px] font-mono text-ink-subtle">ACCENT · 稀缺强调色</label>
-              <div class="rounded-xl bg-surface-2 px-2.5 py-1.5 flex items-center gap-2.5 has-[:focus-visible]:outline has-[:focus-visible]:outline-[1.5px] has-[:focus-visible]:outline-[var(--opt-focus-outline)] has-[:focus-visible]:outline-offset-2">
+              <div class="rounded-xl bg-surface-2 px-2.5 py-1.5 flex items-center gap-2.5 transition-colors focus-within:bg-surface-3">
                 <input id="custom-accent-color" type="color" value="#fb7185" aria-label="Pick accent color" class="optical-color-input w-7 h-7 rounded-lg cursor-pointer shrink-0" />
                 <input id="custom-accent-hex" type="text" value="#fb7185" maxlength="7" spellcheck="false" class="w-full bg-transparent border-0 outline-none text-xs font-mono text-ink-primary uppercase" />
               </div>
@@ -418,7 +418,7 @@
             <!-- Theme Slug -->
             <div class="lg:col-span-3 space-y-2">
               <label for="custom-theme-slug" class="block text-[11px] font-mono text-ink-subtle">DATA-THEME · 导出主题名</label>
-              <div class="rounded-xl bg-surface-2 px-3 py-2 has-[:focus-visible]:outline has-[:focus-visible]:outline-[1.5px] has-[:focus-visible]:outline-[var(--opt-focus-outline)] has-[:focus-visible]:outline-offset-2">
+              <div class="rounded-xl bg-surface-2 px-3 py-2 transition-colors focus-within:bg-surface-3">
                 <input id="custom-theme-slug" type="text" value="custom" maxlength="24" spellcheck="false" placeholder="custom" class="w-full bg-transparent border-0 outline-none text-xs font-mono text-ink-primary" />
               </div>
             </div>
