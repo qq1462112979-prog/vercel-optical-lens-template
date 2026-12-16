@@ -330,24 +330,45 @@ export function subscribeOpticalConfig(listener: OpticalConfigListener): () => v
 }
 
 /**
- * Toggles the global shallow Depth-of-Field blur AND keyboard/screen-reader
- * `inert` isolation on `#optical-viewport` when overlays open or close.
+ * Toggles the global shallow Depth-of-Field recession state AND keyboard/screen-reader
+ * `inert` isolation across `<html>`, `#optical-viewport`, and sibling fixed/sticky chrome
+ * (`.optical-flat-nav`, `.optical-toast-stack`) when drawers or modals open/close.
  */
 export function setViewportOverlayState(
   isOpen: boolean,
   viewportId = 'optical-viewport'
 ): void {
   if (!isBrowser()) return;
+  const root = document.documentElement;
   const vp = document.getElementById(viewportId) as (HTMLElement & { inert?: boolean }) | null;
-  if (!vp) return;
+  const siblingChrome = Array.from(
+    document.querySelectorAll<HTMLElement & { inert?: boolean }>('.optical-flat-nav, .optical-toast-stack')
+  ).filter((el) => !vp || !vp.contains(el));
+
   if (isOpen) {
-    vp.setAttribute('data-overlay-open', 'true');
-    vp.setAttribute('aria-hidden', 'true');
-    if ('inert' in vp) vp.inert = true;
+    root.setAttribute('data-overlay-open', 'true');
+    if (vp) {
+      const scrollY = Math.max(0, Math.round(window.scrollY || 0));
+      vp.style.setProperty('--opt-vp-origin-y', `calc(${scrollY}px + 50vh)`);
+      vp.setAttribute('data-overlay-open', 'true');
+      vp.setAttribute('aria-hidden', 'true');
+      if ('inert' in vp) vp.inert = true;
+    }
+    siblingChrome.forEach((el) => {
+      el.setAttribute('aria-hidden', 'true');
+      if ('inert' in el) el.inert = true;
+    });
   } else {
-    vp.removeAttribute('data-overlay-open');
-    vp.removeAttribute('aria-hidden');
-    if ('inert' in vp) vp.inert = false;
+    root.removeAttribute('data-overlay-open');
+    if (vp) {
+      vp.removeAttribute('data-overlay-open');
+      vp.removeAttribute('aria-hidden');
+      if ('inert' in vp) vp.inert = false;
+    }
+    siblingChrome.forEach((el) => {
+      el.removeAttribute('aria-hidden');
+      if ('inert' in el) el.inert = false;
+    });
   }
 }
 

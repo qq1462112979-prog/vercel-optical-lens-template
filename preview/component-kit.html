@@ -19,38 +19,39 @@
     <div class="optical-pb-layer optical-pb-bot-scrim"></div>
   </div>
 
-  <!-- Main Viewport (Receives Shallow DOF + `inert` when Drawer/⌘K Opens) -->
-  <div id="optical-viewport">
-    <!-- Responsive Sticky Navigation -->
-    <header class="optical-flat-nav">
-      <div class="max-w-7xl mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-        <div class="flex items-center gap-3 min-w-0">
-          <a id="kit-home-link" href="../index.html" class="flex items-center gap-2 text-ink-primary optical-ca-text">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 76 65" fill="currentColor" aria-hidden="true">
-              <path d="M37.5274 0L75.0548 65H0L37.5274 0Z" />
-            </svg>
-            <span class="text-sm font-medium tracking-tight whitespace-nowrap">Optical Kit</span>
-          </a>
-          <span class="hidden sm:inline-block text-[11px] font-mono px-2 py-0.5 rounded-full bg-surface-1 text-ink-muted">v3.0</span>
-        </div>
-
-        <div class="optical-seg-group gap-0.5 overflow-x-auto max-w-full" role="tablist" aria-label="Theme Variant">
-          <button type="button" role="tab" data-theme-choice="oled" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="true">OLED 黑</button>
-          <button type="button" role="tab" data-theme-choice="white" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="false">光学白</button>
-          <button type="button" role="tab" data-theme-choice="deep-cyan" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="false">深青蓝</button>
-          <button type="button" role="tab" data-theme-choice="eclipse-red" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="false">日蚀红</button>
-        </div>
-
-        <div class="flex items-center gap-1.5">
-          <button type="button" id="nav-apo-btn" class="optical-btn-tonal min-w-[78px] text-center whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-mono cursor-pointer" aria-pressed="false">APO: OFF</button>
-          <button type="button" id="nav-font-btn" class="optical-btn-tonal min-w-[58px] text-center whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-mono cursor-pointer">Geist</button>
-          <button type="button" id="open-cmd-btn" class="optical-btn-primary px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer flex items-center gap-1.5">
-            <span>命令</span>
-            <kbd class="font-mono text-[10px] opacity-75">⌘K</kbd>
-          </button>
-        </div>
+  <!-- Responsive Sticky Navigation (Sibling of #optical-viewport to prevent z-index flip under .optical-pb-top) -->
+  <header class="optical-flat-nav">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3 min-w-0">
+        <a id="kit-home-link" href="../index.html" class="flex items-center gap-2 text-ink-primary optical-ca-text">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 76 65" fill="currentColor" aria-hidden="true">
+            <path d="M37.5274 0L75.0548 65H0L37.5274 0Z" />
+          </svg>
+          <span class="text-sm font-medium tracking-tight whitespace-nowrap">Optical Kit</span>
+        </a>
+        <span class="hidden sm:inline-block text-[11px] font-mono px-2 py-0.5 rounded-full bg-surface-1 text-ink-muted">v3.0</span>
       </div>
-    </header>
+
+      <div class="optical-seg-group gap-0.5 overflow-x-auto max-w-full" role="tablist" aria-label="Theme Variant">
+        <button type="button" role="tab" data-theme-choice="oled" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="true">OLED 黑</button>
+        <button type="button" role="tab" data-theme-choice="white" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="false">光学白</button>
+        <button type="button" role="tab" data-theme-choice="deep-cyan" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="false">深青蓝</button>
+        <button type="button" role="tab" data-theme-choice="eclipse-red" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="false">日蚀红</button>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="nav-apo-btn" class="optical-btn-tonal min-w-[78px] text-center whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-mono cursor-pointer" aria-pressed="false">APO: OFF</button>
+        <button type="button" id="nav-font-btn" class="optical-btn-tonal min-w-[58px] text-center whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-mono cursor-pointer">Geist</button>
+        <button type="button" id="open-cmd-btn" class="optical-btn-primary px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer flex items-center gap-1.5">
+          <span>命令</span>
+          <kbd class="font-mono text-[10px] opacity-75">⌘K</kbd>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Viewport (Receives Shallow DOF Recession + `inert` when Drawer/⌘K Opens) -->
+  <div id="optical-viewport">
 
     <main class="max-w-7xl mx-auto px-4 sm:px-8 pt-12 pb-28 space-y-16">
       <!-- Hero -->
@@ -378,8 +379,10 @@
   <!-- 09A // Incremental Zero-Gap Stacked Toast Stack -->
   <div id="optical-toast-stack" class="optical-toast-stack"></div>
 
-  <!-- 09B // Floating Solid Drawer with Overlay Scrollbar -->
-  <div id="drawer-backdrop" class="optical-backdrop hidden opacity-0" style="z-index: 70;"></div>
+  <!-- 09B // Unified Continuous-DOF Backdrop (Shared by Drawer & ⌘K, strictly opacity: 1) -->
+  <div id="optical-backdrop" class="optical-backdrop" data-open="false" aria-hidden="true"></div>
+
+  <!-- 09C // Floating Solid Drawer with Overlay Scrollbar -->
   <aside
     id="optical-drawer"
     role="dialog"
@@ -420,27 +423,30 @@
     </div>
   </aside>
 
-  <!-- 10 // ⌘K Command Palette -->
-  <div id="cmd-backdrop" class="optical-backdrop hidden opacity-0 flex items-start justify-center pt-[14vh] px-4" style="z-index: 80;">
+  <!-- 10 // ⌘K Command Palette (Sibling of Backdrop — Zero Ancestor Backdrop Root Snap) -->
+  <div id="cmd-layer" class="optical-dialog-layer" data-open="false">
     <div
       id="cmd-dialog"
       role="dialog"
       aria-modal="true"
       aria-label="命令面板"
+      aria-hidden="true"
       data-open="false"
       class="optical-dialog optical-liquid-glass optical-prism prism-hover prism-active w-full max-w-lg rounded-2xl overflow-hidden"
     >
-      <div class="px-4 py-3 border-b border-divider flex items-center gap-2.5">
-        <span class="text-xs font-mono text-ink-subtle">⌘K</span>
-        <label for="cmd-input" class="sr-only">搜索命令</label>
-        <input id="cmd-input" type="text" placeholder="搜索主题、光学模式或操作..." class="w-full bg-transparent text-sm text-ink-primary focus:outline-none" />
-        <button type="button" id="close-cmd-btn" class="optical-btn-ghost px-2 py-0.5 rounded text-xs font-mono cursor-pointer">ESC</button>
-      </div>
+      <div class="optical-dialog-surface">
+        <div class="px-4 py-3 border-b border-divider flex items-center gap-2.5">
+          <span class="text-xs font-mono text-ink-subtle">⌘K</span>
+          <label for="cmd-input" class="sr-only">搜索命令</label>
+          <input id="cmd-input" type="text" placeholder="搜索主题、光学模式或操作..." class="w-full bg-transparent text-sm text-ink-primary focus:outline-none" />
+          <button type="button" id="close-cmd-btn" class="optical-btn-ghost px-2 py-0.5 rounded text-xs font-mono cursor-pointer">ESC</button>
+        </div>
 
-      <div id="cmd-scroll-root" class="optical-scroll-root max-h-72">
-        <div class="optical-scroll-viewport max-h-72 overflow-y-auto p-2" id="cmd-list" role="listbox" aria-label="可用命令"></div>
-        <div class="optical-scrollbar" aria-hidden="true">
-          <div class="optical-scrollbar-thumb"></div>
+        <div id="cmd-scroll-root" class="optical-scroll-root max-h-72">
+          <div class="optical-scroll-viewport max-h-72 overflow-y-auto p-2" id="cmd-list" role="listbox" aria-label="可用命令"></div>
+          <div class="optical-scrollbar" aria-hidden="true">
+            <div class="optical-scrollbar-thumb"></div>
+          </div>
         </div>
       </div>
     </div>

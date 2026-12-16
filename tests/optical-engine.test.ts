@@ -78,21 +78,41 @@ describe('Optical Lens Runtime Engine v3.0', () => {
     expect(script).toContain('\\u003c/script\\u003e');
   });
 
-  it('toggles data-overlay-open, aria-hidden, and inert on viewport', () => {
+  it('toggles data-overlay-open, aria-hidden, and inert on root, viewport, and sibling chrome', () => {
+    const nav = document.createElement('header');
+    nav.className = 'optical-flat-nav';
+    Object.defineProperty(nav, 'inert', { value: false, writable: true, configurable: true });
+
     const vp = document.createElement('div');
     vp.id = 'optical-viewport';
     Object.defineProperty(vp, 'inert', { value: false, writable: true, configurable: true });
-    document.body.appendChild(vp);
+
+    const toastStack = document.createElement('div');
+    toastStack.className = 'optical-toast-stack';
+    Object.defineProperty(toastStack, 'inert', { value: false, writable: true, configurable: true });
+
+    document.body.append(nav, vp, toastStack);
 
     setViewportOverlayState(true);
+    expect(document.documentElement.getAttribute('data-overlay-open')).toBe('true');
     expect(vp.getAttribute('data-overlay-open')).toBe('true');
     expect(vp.getAttribute('aria-hidden')).toBe('true');
     expect(vp.inert).toBe(true);
+    expect(vp.style.getPropertyValue('--opt-vp-origin-y')).toContain('50vh');
+    expect(nav.getAttribute('aria-hidden')).toBe('true');
+    expect(nav.inert).toBe(true);
+    expect(toastStack.getAttribute('aria-hidden')).toBe('true');
+    expect(toastStack.inert).toBe(true);
 
     setViewportOverlayState(false);
+    expect(document.documentElement.getAttribute('data-overlay-open')).toBeNull();
     expect(vp.getAttribute('data-overlay-open')).toBeNull();
     expect(vp.getAttribute('aria-hidden')).toBeNull();
     expect(vp.inert).toBe(false);
+    expect(nav.getAttribute('aria-hidden')).toBeNull();
+    expect(nav.inert).toBe(false);
+    expect(toastStack.getAttribute('aria-hidden')).toBeNull();
+    expect(toastStack.inert).toBe(false);
   });
 
   it('executes getOpticalInitScript safely on corrupt JSON, prototype keys, and storageKey: false', () => {

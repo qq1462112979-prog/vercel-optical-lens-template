@@ -347,8 +347,8 @@ function syncTableCollapseHeight(animate = true) {
   }
 }
 
+const overlayBackdrop = document.getElementById('optical-backdrop');
 const drawerEl = document.getElementById('optical-drawer');
-const drawerBackdrop = document.getElementById('drawer-backdrop');
 const drawerTitle = document.getElementById('drawer-title');
 const drawerSummary = document.getElementById('drawer-summary');
 const drawerMetrics = document.getElementById('drawer-metrics');
@@ -360,7 +360,8 @@ let lastTriggerEl: HTMLElement | null = null;
 let isDrawerOpen = false;
 
 function openDrawer(row: TelemetryRow, trigger?: HTMLElement) {
-  if (!drawerEl || !drawerBackdrop) return;
+  if (!drawerEl) return;
+  if (isCmdOpen) closeCmd({ keepBackdrop: true });
   lastTriggerEl = trigger ?? (document.activeElement as HTMLElement | null);
   isDrawerOpen = true;
 
@@ -387,8 +388,7 @@ function openDrawer(row: TelemetryRow, trigger?: HTMLElement) {
     });
   }
 
-  drawerBackdrop.classList.remove('hidden');
-  requestAnimationFrame(() => drawerBackdrop.classList.remove('opacity-0'));
+  overlayBackdrop?.setAttribute('data-open', 'true');
   drawerEl.setAttribute('data-open', 'true');
   drawerEl.setAttribute('aria-hidden', 'false');
   setViewportOverlayState(true);
@@ -396,22 +396,24 @@ function openDrawer(row: TelemetryRow, trigger?: HTMLElement) {
   closeDrawerBtn?.focus();
 }
 
-function closeDrawer() {
-  if (!isDrawerOpen || !drawerEl || !drawerBackdrop) return;
+function closeDrawer(opts?: { keepBackdrop?: boolean }) {
+  if (!isDrawerOpen || !drawerEl) return;
   isDrawerOpen = false;
   drawerEl.setAttribute('data-open', 'false');
   drawerEl.setAttribute('aria-hidden', 'true');
   resetPrismSpotlight(drawerEl);
-  drawerBackdrop.classList.add('opacity-0');
-  setTimeout(() => {
-    if (!isDrawerOpen) drawerBackdrop.classList.add('hidden');
-  }, 240);
-  setViewportOverlayState(false);
-  lastTriggerEl?.focus();
+  if (!opts?.keepBackdrop) {
+    overlayBackdrop?.setAttribute('data-open', 'false');
+    setViewportOverlayState(false);
+    lastTriggerEl?.focus();
+  }
 }
 
-closeDrawerBtn?.addEventListener('click', closeDrawer);
-drawerBackdrop?.addEventListener('click', closeDrawer);
+closeDrawerBtn?.addEventListener('click', () => closeDrawer());
+overlayBackdrop?.addEventListener('click', () => {
+  if (isCmdOpen) closeCmd();
+  else if (isDrawerOpen) closeDrawer();
+});
 document.getElementById('open-drawer-btn')?.addEventListener('click', (e) => {
   const first = rows[0];
   if (first) openDrawer(first, e.currentTarget as HTMLElement);
@@ -753,7 +755,7 @@ const commands: CmdItem[] = [
   { id: 'open-drawer', label: '打开节点遥测抽屉', group: 'Actions', run: () => { const first = rows[0]; if (first) openDrawer(first); } },
 ];
 
-const cmdBackdrop = document.getElementById('cmd-backdrop');
+const cmdLayer = document.getElementById('cmd-layer');
 const cmdDialog = document.getElementById('cmd-dialog');
 const cmdInput = document.getElementById('cmd-input') as HTMLInputElement | null;
 const cmdList = document.getElementById('cmd-list');
@@ -827,42 +829,41 @@ function renderCmdList() {
 }
 
 function openCmd(trigger?: HTMLElement) {
-  if (!cmdBackdrop || !cmdInput) return;
-  if (isDrawerOpen) closeDrawer();
+  if (!cmdLayer || !cmdDialog || !cmdInput) return;
+  if (isDrawerOpen) closeDrawer({ keepBackdrop: true });
   lastTriggerEl = trigger ?? (document.activeElement as HTMLElement | null);
   isCmdOpen = true;
   cmdInput.value = '';
   cmdActiveIdx = 0;
-  cmdBackdrop.classList.remove('hidden');
-  cmdDialog?.setAttribute('data-open', 'false');
-  requestAnimationFrame(() => {
-    cmdBackdrop.classList.remove('opacity-0');
-    cmdDialog?.setAttribute('data-open', 'true');
-  });
+  overlayBackdrop?.setAttribute('data-open', 'true');
+  cmdLayer.setAttribute('data-open', 'true');
+  cmdDialog.setAttribute('data-open', 'true');
+  cmdDialog.setAttribute('aria-hidden', 'false');
   setViewportOverlayState(true);
   renderCmdList();
   cmdInput.focus();
+  requestAnimationFrame(() => {
+    if (isCmdOpen && document.activeElement !== cmdInput) cmdInput.focus();
+  });
 }
 
-function closeCmd() {
-  if (!isCmdOpen || !cmdBackdrop) return;
+function closeCmd(opts?: { keepBackdrop?: boolean }) {
+  if (!isCmdOpen || !cmdLayer || !cmdDialog) return;
   isCmdOpen = false;
   resetPrismSpotlight(cmdDialog);
-  cmdDialog?.setAttribute('data-open', 'false');
-  cmdBackdrop.classList.add('opacity-0');
-  setTimeout(() => {
-    if (!isCmdOpen) cmdBackdrop.classList.add('hidden');
-  }, 260);
-  setViewportOverlayState(false);
-  lastTriggerEl?.focus();
+  cmdDialog.setAttribute('data-open', 'false');
+  cmdDialog.setAttribute('aria-hidden', 'true');
+  cmdLayer.setAttribute('data-open', 'false');
+  if (!opts?.keepBackdrop) {
+    overlayBackdrop?.setAttribute('data-open', 'false');
+    setViewportOverlayState(false);
+    lastTriggerEl?.focus();
+  }
 }
 
 document.getElementById('open-cmd-btn')?.addEventListener('click', (e) => openCmd(e.currentTarget as HTMLElement));
 document.getElementById('open-cmd-btn-2')?.addEventListener('click', (e) => openCmd(e.currentTarget as HTMLElement));
-closeCmdBtn?.addEventListener('click', closeCmd);
-cmdBackdrop?.addEventListener('click', (e) => {
-  if (e.target === cmdBackdrop) closeCmd();
-});
+closeCmdBtn?.addEventListener('click', () => closeCmd());
 cmdInput?.addEventListener('input', () => {
   cmdActiveIdx = 0;
   renderCmdList();

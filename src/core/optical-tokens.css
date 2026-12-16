@@ -81,6 +81,7 @@
     --opt-z-progressive-blur: 40;
     --opt-z-nav: 50;
     --opt-z-toast: 60;
+    --opt-z-backdrop: 70;
     --opt-z-drawer: 75;
     --opt-z-palette: 80;
 
@@ -148,9 +149,9 @@
     --opt-toast-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.56);
     --opt-card-shadow: 0 28px 72px rgba(0, 0, 0, 0.92);
 
-    /* Shallow Depth of Field Filters */
+    /* Shallow Depth of Field Filters (keep 3-function signature on viewport/backdrop DOF for smooth interpolation) */
     --opt-dof-card-filter: blur(3px) brightness(0.45);
-    --opt-dof-viewport-filter: blur(4px) brightness(0.42);
+    --opt-dof-viewport-filter: blur(4px) saturate(100%) brightness(0.42);
     --opt-dof-toast-1: blur(1.2px) brightness(0.60);
     --opt-dof-toast-2: blur(2.2px) brightness(0.40);
 
@@ -236,17 +237,17 @@
     --opt-glass-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(246, 248, 252, 0.58) 58%, rgba(238, 242, 248, 0.68) 100%);
     --opt-glass-rim: linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, rgba(15, 23, 42, 0.085) 44%, rgba(15, 23, 42, 0.03) 100%);
     --opt-glass-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.15), 0 4px 12px -4px rgba(15, 23, 42, 0.07);
-    --opt-glass-filter: blur(22px) saturate(175%);
-    --opt-glass-filter-refract: url(#optical-refract) blur(10px) saturate(175%);
-    --opt-toast-bg: rgba(255, 255, 255, 0.48);
     /* Keep exact 3-function signature (blur/saturate/brightness) so Chromium smoothly interpolates backdrop-filter */
+    --opt-glass-filter: blur(22px) saturate(175%) brightness(1);
+    --opt-glass-filter-refract: url(#optical-refract) blur(10px) saturate(175%) brightness(1);
+    --opt-toast-bg: rgba(255, 255, 255, 0.48);
     --opt-toast-filter: blur(22px) saturate(205%) brightness(1);
     --opt-toast-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.13), 0 1px 4px rgba(15, 23, 42, 0.06);
     --opt-card-shadow: 0 24px 56px -16px rgba(15, 23, 42, 0.12);
 
     /* Prevents light cards from turning muddy gray when defocused */
     --opt-dof-card-filter: blur(2.6px) saturate(0.58) contrast(0.94);
-    --opt-dof-viewport-filter: blur(4px) brightness(0.93) saturate(0.86);
+    --opt-dof-viewport-filter: blur(4px) saturate(86%) brightness(0.93);
     --opt-dof-toast-1: blur(1px) brightness(0.96);
     --opt-dof-toast-2: blur(2px) brightness(0.92);
 
@@ -334,7 +335,7 @@
     --opt-card-shadow: 0 28px 68px rgba(0, 4, 8, 0.90);
 
     --opt-dof-card-filter: blur(3px) brightness(0.46);
-    --opt-dof-viewport-filter: blur(4px) brightness(0.42);
+    --opt-dof-viewport-filter: blur(4px) saturate(100%) brightness(0.42);
     --opt-dof-toast-1: blur(1.2px) brightness(0.58);
     --opt-dof-toast-2: blur(2.2px) brightness(0.38);
 
@@ -422,7 +423,7 @@
     --opt-card-shadow: 0 28px 68px rgba(5, 0, 1, 0.90);
 
     --opt-dof-card-filter: blur(3px) brightness(0.46);
-    --opt-dof-viewport-filter: blur(4px) brightness(0.42);
+    --opt-dof-viewport-filter: blur(4px) saturate(100%) brightness(0.42);
     --opt-dof-toast-1: blur(1.2px) brightness(0.58);
     --opt-dof-toast-2: blur(2.2px) brightness(0.38);
 
@@ -836,6 +837,18 @@
     background: var(--opt-nav-bg);
     -webkit-backdrop-filter: blur(18px) saturate(165%);
     backdrop-filter: blur(18px) saturate(165%);
+    transform-origin: center top;
+    transition: transform 0.35s var(--opt-ease);
+  }
+  html[data-overlay-open="true"] .optical-flat-nav {
+    will-change: transform;
+    transform: scale(0.988);
+    pointer-events: none;
+    user-select: none;
+  }
+  #optical-viewport[data-overlay-open="true"] .optical-flat-nav {
+    will-change: auto;
+    transform: none;
   }
 
   .optical-liquid-glass {
@@ -1046,14 +1059,15 @@
   }
 
   /* --- Shallow Depth of Field, Data Table & Melt Curtains --- */
-  /* No permanent will-change on #optical-viewport (preserves inner position: fixed & VRAM) */
+  /* No permanent will-change on #optical-viewport (preserves inner position: fixed & VRAM).
+     DOF blur & dim live on .optical-backdrop's backdrop-filter so glass headers, progressive
+     blur layers, and fixed toasts blur smoothly in one GPU pass without Backdrop Root snaps. */
   #optical-viewport {
-    transition: filter 0.35s var(--opt-ease), transform 0.35s var(--opt-ease);
-    transform-origin: center top;
+    transition: transform 0.35s var(--opt-ease);
+    transform-origin: center var(--opt-vp-origin-y, 50vh);
   }
   #optical-viewport[data-overlay-open="true"] {
-    will-change: filter, transform;
-    filter: var(--opt-dof-viewport-filter);
+    will-change: transform;
     transform: scale(0.988);
     pointer-events: none;
     user-select: none;
@@ -1107,9 +1121,17 @@
     z-index: var(--opt-z-toast);
     width: min(360px, calc(100vw - 40px));
     pointer-events: none;
-    transition: height var(--opt-duration-normal) var(--opt-ease);
+    transform-origin: center bottom;
+    transition:
+      height var(--opt-duration-normal) var(--opt-ease),
+      transform 0.35s var(--opt-ease);
   }
   .optical-toast-stack[data-has-items="true"] { pointer-events: auto; }
+  html[data-overlay-open="true"] .optical-toast-stack {
+    transform: translate3d(4px, -3px, 0) scale(0.988);
+    pointer-events: none;
+    user-select: none;
+  }
 
   .optical-toast-slot {
     --toast-y: 0px;
@@ -1311,24 +1333,106 @@
     opacity: 0;
   }
 
-  /* --- Unified Floating Solid Drawer, Dialog & Backdrop --- */
+  /* --- Unified Floating Solid Drawer, Dialog & Continuous-DOF Backdrop --- */
+  /* Backdrop stays strictly opacity: 1 (zero Backdrop Root snap) and smoothly interpolates
+     3-function backdrop-filter + scrim over main viewport, sticky glass nav, and toasts. */
   .optical-backdrop {
     position: fixed;
     inset: 0;
-    background: var(--opt-backdrop-scrim);
-    transition: opacity 0.24s var(--opt-ease);
+    z-index: var(--opt-z-backdrop);
+    opacity: 1;
+    visibility: hidden;
+    pointer-events: none;
+    background-color: transparent;
+    -webkit-backdrop-filter: blur(0px) saturate(100%) brightness(1);
+    backdrop-filter: blur(0px) saturate(100%) brightness(1);
+    transition:
+      background-color 0.35s var(--opt-ease),
+      -webkit-backdrop-filter 0.35s var(--opt-ease),
+      backdrop-filter 0.35s var(--opt-ease),
+      visibility 0s linear 0.35s;
+  }
+  .optical-backdrop[data-open="true"] {
+    visibility: visible;
+    pointer-events: auto;
+    background-color: var(--opt-backdrop-scrim);
+    -webkit-backdrop-filter: var(--opt-dof-viewport-filter);
+    backdrop-filter: var(--opt-dof-viewport-filter);
+    transition:
+      background-color 0.35s var(--opt-ease),
+      -webkit-backdrop-filter 0.35s var(--opt-ease),
+      backdrop-filter 0.35s var(--opt-ease),
+      visibility 0s linear 0s;
   }
 
+  /* Sibling positioning layer for glass dialogs (strictly opacity: 1, never nested in backdrop) */
+  .optical-dialog-layer {
+    position: fixed;
+    inset: 0;
+    z-index: var(--opt-z-palette);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 14vh 1rem 1rem;
+    opacity: 1;
+    visibility: hidden;
+    pointer-events: none;
+    transition: visibility 0s linear 0.28s;
+  }
+  .optical-dialog-layer[data-open="true"] {
+    visibility: visible;
+    transition: visibility 0s linear 0s;
+  }
+
+  /* Zero-Backdrop-Root Dialog: outer stays opacity: 1, inner .optical-dialog-surface fades content & tint */
   .optical-dialog {
-    opacity: 0;
+    opacity: 1;
+    pointer-events: none;
     transform: translate3d(0, -10px, 0) scale(0.96);
     transition:
-      opacity 0.24s var(--opt-ease),
-      transform 0.28s var(--opt-ease);
+      transform 0.28s var(--opt-ease),
+      box-shadow 0.28s var(--opt-ease),
+      -webkit-backdrop-filter 0.28s var(--opt-ease),
+      backdrop-filter 0.28s var(--opt-ease);
   }
   .optical-dialog[data-open="true"] {
-    opacity: 1;
+    pointer-events: auto;
     transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  /* Bypass discrete url(#optical-refract) on animated dialogs so blur/saturate/brightness interpolate cleanly */
+  .optical-dialog.optical-liquid-glass,
+  html.supports-svg-refract:not([data-optical-reduced="true"]) .optical-dialog.optical-liquid-glass {
+    background: transparent;
+    -webkit-backdrop-filter: blur(0px) saturate(100%) brightness(1);
+    backdrop-filter: blur(0px) saturate(100%) brightness(1);
+    box-shadow: none;
+  }
+  .optical-dialog.optical-liquid-glass[data-open="true"],
+  html.supports-svg-refract:not([data-optical-reduced="true"]) .optical-dialog.optical-liquid-glass[data-open="true"] {
+    background: transparent;
+    -webkit-backdrop-filter: var(--opt-glass-filter);
+    backdrop-filter: var(--opt-glass-filter);
+    box-shadow: var(--opt-glass-shadow);
+  }
+
+  .optical-dialog-surface {
+    width: 100%;
+    border-radius: inherit;
+    overflow: hidden;
+    background: var(--opt-glass-bg);
+    opacity: 0;
+    transition: opacity 0.22s var(--opt-ease);
+  }
+  .optical-dialog[data-open="true"] .optical-dialog-surface {
+    opacity: 1;
+  }
+
+  .optical-dialog.optical-prism:not([data-open="true"])::before,
+  .optical-dialog.optical-prism:not([data-open="true"])::after,
+  .optical-dialog.optical-liquid-glass:not([data-open="true"])::after {
+    opacity: 0 !important;
+    transition: opacity 0.18s ease;
   }
 
   .optical-drawer {
@@ -1445,6 +1549,25 @@ html[data-optical-reduced="true"] .optical-toast-item.optical-liquid-glass {
   background: var(--opt-surface-2);
 }
 
+html[data-optical-reduced="true"] .optical-backdrop,
+html[data-optical-reduced="true"] .optical-backdrop[data-open="true"] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-optical-reduced="true"] .optical-dialog.optical-liquid-glass,
+html[data-optical-reduced="true"] .optical-dialog.optical-liquid-glass[data-open="true"],
+html[data-optical-reduced="true"].supports-svg-refract .optical-dialog.optical-liquid-glass,
+html[data-optical-reduced="true"].supports-svg-refract .optical-dialog.optical-liquid-glass[data-open="true"] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: transparent;
+}
+
+html[data-optical-reduced="true"] .optical-dialog-surface {
+  background: var(--opt-surface-2);
+}
+
 html[data-optical-reduced="true"] .optical-toast-slot[data-state="entering"] .optical-toast-item.optical-liquid-glass,
 html[data-optical-reduced="true"] .optical-toast-slot[data-state="leaving"] .optical-toast-item.optical-liquid-glass {
   background: transparent;
@@ -1494,6 +1617,25 @@ html[data-optical-reduced="true"] input[type="range"].optical-slider::-moz-range
   .optical-toast-item.optical-liquid-glass {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    background: var(--opt-surface-2);
+  }
+
+  .optical-backdrop,
+  .optical-backdrop[data-open="true"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .optical-dialog.optical-liquid-glass,
+  .optical-dialog.optical-liquid-glass[data-open="true"],
+  html.supports-svg-refract .optical-dialog.optical-liquid-glass,
+  html.supports-svg-refract .optical-dialog.optical-liquid-glass[data-open="true"] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: transparent;
+  }
+
+  .optical-dialog-surface {
     background: var(--opt-surface-2);
   }
 
