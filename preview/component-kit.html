@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vercel × Optical Lens — Component Kit v3.0</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cpath d='M32 15L50 47H14L32 15Z' fill='%23fff'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./shared.css" />
 </head>
 <body class="min-h-screen bg-canvas text-ink-primary antialiased">
@@ -389,6 +390,7 @@
     aria-modal="true"
     aria-labelledby="drawer-title"
     aria-hidden="true"
+    inert
     class="optical-drawer optical-prism prism-hover flex flex-col overflow-hidden"
     data-open="false"
   >
@@ -424,13 +426,14 @@
   </aside>
 
   <!-- 10 // ⌘K Command Palette (Sibling of Backdrop — Zero Ancestor Backdrop Root Snap) -->
-  <div id="cmd-layer" class="optical-dialog-layer" data-open="false">
+  <div id="cmd-layer" class="optical-dialog-layer" data-open="false" inert>
     <div
       id="cmd-dialog"
       role="dialog"
       aria-modal="true"
       aria-label="命令面板"
       aria-hidden="true"
+      inert
       data-open="false"
       class="optical-dialog optical-liquid-glass optical-prism prism-hover prism-active w-full max-w-lg rounded-2xl overflow-hidden"
     >

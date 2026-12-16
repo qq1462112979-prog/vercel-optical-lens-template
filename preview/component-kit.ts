@@ -359,10 +359,20 @@ const drawerScrollCtrl = drawerScrollRoot ? initOpticalScrollArea(drawerScrollRo
 let lastTriggerEl: HTMLElement | null = null;
 let isDrawerOpen = false;
 
+function blurIfInside(container: HTMLElement) {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && container.contains(active)) {
+    active.blur();
+  }
+}
+
 function openDrawer(row: TelemetryRow, trigger?: HTMLElement) {
   if (!drawerEl) return;
+  const wasSwitchingOverlay = isCmdOpen;
   if (isCmdOpen) closeCmd({ keepBackdrop: true });
-  lastTriggerEl = trigger ?? (document.activeElement as HTMLElement | null);
+  if (!wasSwitchingOverlay) {
+    lastTriggerEl = trigger ?? (document.activeElement as HTMLElement | null);
+  }
   isDrawerOpen = true;
 
   if (drawerTitle) drawerTitle.textContent = row.node;
@@ -389,6 +399,7 @@ function openDrawer(row: TelemetryRow, trigger?: HTMLElement) {
   }
 
   overlayBackdrop?.setAttribute('data-open', 'true');
+  drawerEl.inert = false;
   drawerEl.setAttribute('data-open', 'true');
   drawerEl.setAttribute('aria-hidden', 'false');
   setViewportOverlayState(true);
@@ -400,13 +411,16 @@ function closeDrawer(opts?: { keepBackdrop?: boolean }) {
   if (!isDrawerOpen || !drawerEl) return;
   isDrawerOpen = false;
   drawerEl.setAttribute('data-open', 'false');
-  drawerEl.setAttribute('aria-hidden', 'true');
   resetPrismSpotlight(drawerEl);
   if (!opts?.keepBackdrop) {
     overlayBackdrop?.setAttribute('data-open', 'false');
     setViewportOverlayState(false);
     lastTriggerEl?.focus();
+    lastTriggerEl = null;
   }
+  blurIfInside(drawerEl);
+  drawerEl.setAttribute('aria-hidden', 'true');
+  drawerEl.inert = true;
 }
 
 closeDrawerBtn?.addEventListener('click', () => closeDrawer());
@@ -830,12 +844,17 @@ function renderCmdList() {
 
 function openCmd(trigger?: HTMLElement) {
   if (!cmdLayer || !cmdDialog || !cmdInput) return;
+  const wasSwitchingOverlay = isDrawerOpen;
   if (isDrawerOpen) closeDrawer({ keepBackdrop: true });
-  lastTriggerEl = trigger ?? (document.activeElement as HTMLElement | null);
+  if (!wasSwitchingOverlay) {
+    lastTriggerEl = trigger ?? (document.activeElement as HTMLElement | null);
+  }
   isCmdOpen = true;
   cmdInput.value = '';
   cmdActiveIdx = 0;
   overlayBackdrop?.setAttribute('data-open', 'true');
+  cmdLayer.inert = false;
+  cmdDialog.inert = false;
   cmdLayer.setAttribute('data-open', 'true');
   cmdDialog.setAttribute('data-open', 'true');
   cmdDialog.setAttribute('aria-hidden', 'false');
@@ -852,13 +871,17 @@ function closeCmd(opts?: { keepBackdrop?: boolean }) {
   isCmdOpen = false;
   resetPrismSpotlight(cmdDialog);
   cmdDialog.setAttribute('data-open', 'false');
-  cmdDialog.setAttribute('aria-hidden', 'true');
   cmdLayer.setAttribute('data-open', 'false');
   if (!opts?.keepBackdrop) {
     overlayBackdrop?.setAttribute('data-open', 'false');
     setViewportOverlayState(false);
     lastTriggerEl?.focus();
+    lastTriggerEl = null;
   }
+  blurIfInside(cmdLayer);
+  cmdDialog.setAttribute('aria-hidden', 'true');
+  cmdDialog.inert = true;
+  cmdLayer.inert = true;
 }
 
 document.getElementById('open-cmd-btn')?.addEventListener('click', (e) => openCmd(e.currentTarget as HTMLElement));
