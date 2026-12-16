@@ -9,7 +9,7 @@
 <body class="min-h-screen bg-canvas text-ink-primary antialiased">
   <div id="optical-viewport" class="min-h-screen flex flex-col">
     <header class="optical-flat-nav">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="max-w-7xl mx-auto px-4 sm:px-8 h-14 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
           <svg class="w-4 h-4 shrink-0 text-ink-primary" viewBox="0 0 76 65" fill="currentColor" aria-hidden="true">
             <path d="M37.5274 0L75.0548 65H0L37.5274 0Z" />
@@ -17,18 +17,18 @@
           <span class="text-sm font-medium tracking-tight truncate">Optical Lens v3.0</span>
         </div>
 
-        <div class="optical-seg-group bg-surface-1 gap-0.5" role="radiogroup" aria-label="Theme Switcher">
-          <button type="button" data-theme-btn="oled" class="optical-seg-tab px-2.5 py-1 text-xs font-medium cursor-pointer" aria-selected="true">OLED</button>
-          <button type="button" data-theme-btn="white" class="optical-seg-tab px-2.5 py-1 text-xs font-medium cursor-pointer" aria-selected="false">White</button>
-          <button type="button" data-theme-btn="deep-cyan" class="optical-seg-tab px-2.5 py-1 text-xs font-medium cursor-pointer" aria-selected="false">Deep Cyan</button>
+        <div class="optical-seg-group gap-0.5 overflow-x-auto max-w-full" role="tablist" aria-label="Theme Switcher">
+          <button type="button" role="tab" data-theme-btn="oled" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="true">OLED 黑</button>
+          <button type="button" role="tab" data-theme-btn="white" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="false">光学白</button>
+          <button type="button" role="tab" data-theme-btn="deep-cyan" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="false">深青蓝</button>
+          <button type="button" role="tab" data-theme-btn="eclipse-red" class="optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer" aria-selected="false">日蚀红</button>
         </div>
       </div>
     </header>
 
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-16 sm:py-24">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-16 sm:py-24">
       <div class="max-w-2xl">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-1 text-xs font-mono text-ink-muted mb-6">
-          <span class="w-1.5 h-1.5 rounded-full bg-status-success"></span>
+        <div class="text-xs font-mono text-ink-subtle mb-4">
           SINGLE SOURCE OF TRUTH · TAILWIND V4 · SSR SAFE
         </div>
         <h1 class="optical-display-cjk text-3xl sm:text-5xl text-ink-primary mb-4">
@@ -52,7 +52,7 @@
           <div class="text-xs font-mono text-ink-subtle mb-3">02 // OPTICS & SHADER LAB</div>
           <h2 class="text-lg font-medium text-ink-primary mb-2 optical-ca-text">Theme & Optics Lab →</h2>
           <p class="text-sm text-ink-muted leading-relaxed">
-            WebGL GLSL 体积光棱镜着色器、三主题明度标尺、中英字体对比、实时 4 维正交参数调节，以及与真实源码 100% 同步的 Tokens 导出预览。
+            WebGL GLSL 体积光棱镜着色器、四套官方主题明度标尺、轻量自定义配色编辑器、中英字体对比与实时 4 维正交参数调节。
           </p>
         </a>
       </div>

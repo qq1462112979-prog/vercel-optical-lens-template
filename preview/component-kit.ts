@@ -5,10 +5,12 @@ import {
   initAllOpticalSegmentedControls,
   initOpticalEngine,
   initOpticalScrollArea,
+  initOpticalSliders,
   resetPrismSpotlight,
   setOpticalConfig,
   setViewportOverlayState,
   subscribeOpticalConfig,
+  syncOpticalSlider,
   type OpticalFontPreset,
   type OpticalTheme,
   type OpticalToastType,
@@ -16,6 +18,16 @@ import {
 
 const refractionMode = initOpticalEngine({ injectSvgFilter: true });
 bindDelegatedPrismSpotlights();
+initOpticalSliders();
+
+const kitHomeLink = document.getElementById('kit-home-link') as HTMLAnchorElement | null;
+if (kitHomeLink && window.location.protocol === 'file:') {
+  kitHomeLink.href = '#top';
+  kitHomeLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
 
 const refractBadge = document.getElementById('refract-badge');
 if (refractBadge) refractBadge.textContent = refractionMode;
@@ -81,6 +93,7 @@ function syncControls() {
       .trim();
     const numeric = Number.parseFloat(computed || '0.86');
     caSlider.value = numeric.toFixed(2);
+    syncOpticalSlider(caSlider);
     caValue.textContent = numeric.toFixed(2);
   }
 }
@@ -126,9 +139,11 @@ reducedSwitch?.addEventListener('click', () => {
 });
 
 caSlider?.addEventListener('input', () => {
-  customCaIntensity = caSlider.value;
+  const numeric = Number.parseFloat(caSlider.value);
+  if (!Number.isFinite(numeric)) return;
+  customCaIntensity = numeric.toFixed(4);
   document.documentElement.style.setProperty('--opt-ca-intensity', customCaIntensity);
-  if (caValue) caValue.textContent = Number.parseFloat(customCaIntensity).toFixed(2);
+  if (caValue) caValue.textContent = numeric.toFixed(2);
 });
 
 caResetBtn?.addEventListener('click', () => {
@@ -730,6 +745,7 @@ const commands: CmdItem[] = [
   { id: 'theme-oled', label: '切换主题：OLED 纯黑', group: 'Theme', run: () => setOpticalConfig({ theme: 'oled' }) },
   { id: 'theme-white', label: '切换主题：光学极白', group: 'Theme', run: () => setOpticalConfig({ theme: 'white' }) },
   { id: 'theme-cyan', label: '切换主题：深邃青蓝', group: 'Theme', run: () => setOpticalConfig({ theme: 'deep-cyan' }) },
+  { id: 'theme-eclipse', label: '切换主题：日蚀绯红', group: 'Theme', run: () => setOpticalConfig({ theme: 'eclipse-red' }) },
   { id: 'toggle-apo', label: '切换 APO 单色光学模式', group: 'Optics', run: () => setOpticalConfig({ prism: getOpticalConfig().prism === 'apo' ? 'on' : 'apo' }) },
   { id: 'toggle-ambient', label: '切换常驻棱镜流光', group: 'Optics', run: () => setOpticalConfig({ ambient: getOpticalConfig().ambient === 'on' ? 'off' : 'on' }) },
   { id: 'toggle-font', label: '切换字体栈 (Geist / Inter)', group: 'Typography', run: () => setOpticalConfig({ font: getOpticalConfig().font === 'geist' ? 'inter' : 'geist' }) },

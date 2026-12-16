@@ -16,7 +16,7 @@
  * ============================================================================
  */
 
-export type OpticalTheme = 'oled' | 'white' | 'deep-cyan';
+export type OpticalTheme = 'oled' | 'white' | 'deep-cyan' | 'eclipse-red';
 export type OpticalPrismMode = 'on' | 'apo';
 export type OpticalAmbientMode = 'on' | 'off';
 export type OpticalFontPreset = 'geist' | 'inter';
@@ -81,7 +81,7 @@ export type OpticalConfigListener = (config: ResolvedOpticalConfig) => void;
 const DEFAULT_STORAGE_KEY = 'optical-lens-config-v3';
 const SVG_FILTER_ID = 'optical-refract';
 
-const VALID_THEMES = new Set<OpticalTheme>(['oled', 'white', 'deep-cyan']);
+const VALID_THEMES = new Set<OpticalTheme>(['oled', 'white', 'deep-cyan', 'eclipse-red']);
 const VALID_PRISMS = new Set<OpticalPrismMode>(['on', 'apo']);
 const VALID_AMBIENTS = new Set<OpticalAmbientMode>(['on', 'off']);
 const VALID_FONTS = new Set<OpticalFontPreset>(['geist', 'inter']);
@@ -356,14 +356,15 @@ export function setViewportOverlayState(
  * (Next.js App Router, Nuxt, Astro) to prevent theme/font FOUC before hydration.
  */
 export function getOpticalInitScript(options?: {
-  storageKey?: string;
+  storageKey?: string | false;
   defaults?: OpticalConfig;
 }): string {
   const safeSerialize = (val: unknown) =>
     JSON.stringify(val).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
   const cleanDefaults = sanitizeOpticalConfig(options?.defaults);
-  const key = safeSerialize(options?.storageKey ?? DEFAULT_STORAGE_KEY);
+  const storageKeyVal = options?.storageKey === false ? false : (options?.storageKey ?? DEFAULT_STORAGE_KEY);
+  const key = safeSerialize(storageKeyVal);
   const defaults = safeSerialize({
     theme: cleanDefaults.theme ?? DEFAULT_CONFIG.theme,
     prism: cleanDefaults.prism ?? DEFAULT_CONFIG.prism,
@@ -372,7 +373,7 @@ export function getOpticalInitScript(options?: {
     reduced: cleanDefaults.reduced,
   });
 
-  return `(function(){try{var d=document.documentElement,f=${defaults},s=localStorage.getItem(${key}),p=s?JSON.parse(s):{},c=Object.assign({},f,p);var T={oled:1,white:1,'deep-cyan':1},P={on:1,apo:1},A={on:1,off:1},F={geist:1,inter:1};d.setAttribute('data-theme',T[c.theme]?c.theme:'oled');d.setAttribute('data-prism',P[c.prism]?c.prism:'on');d.setAttribute('data-ambient',A[c.ambient]?c.ambient:'on');d.setAttribute('data-font',F[c.font]?c.font:'geist');var r=typeof c.reduced==='boolean'?c.reduced:(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);d.setAttribute('data-optical-reduced',r?'true':'false');}catch(e){}})();`;
+  return `(function(){try{var d=document.documentElement,f=${defaults},k=${key},p={};if(k){try{var s=localStorage.getItem(k);if(s){var o=JSON.parse(s);if(o&&typeof o==='object')p=o;}}catch(e){}}var T={oled:1,white:1,'deep-cyan':1,'eclipse-red':1},P={on:1,apo:1},A={on:1,off:1},F={geist:1,inter:1};d.setAttribute('data-theme',T[p.theme]===1?p.theme:f.theme);d.setAttribute('data-prism',P[p.prism]===1?p.prism:f.prism);d.setAttribute('data-ambient',A[p.ambient]===1?p.ambient:f.ambient);d.setAttribute('data-font',F[p.font]===1?p.font:f.font);var r=typeof p.reduced==='boolean'?p.reduced:(typeof f.reduced==='boolean'?f.reduced:!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches));d.setAttribute('data-optical-reduced',r?'true':'false');}catch(e){}})();`;
 }
 
 /* ============================================================================
@@ -468,11 +469,17 @@ export function bindDelegatedPrismSpotlights(
     }
   };
 
-  activeDelegatedSpotlights += 1;
+  const isDocumentRoot = targetRoot === document;
+  let disposed = false;
+  if (isDocumentRoot) activeDelegatedSpotlights += 1;
   targetRoot.addEventListener('pointermove', handleMove, { passive: true });
 
   return () => {
-    activeDelegatedSpotlights = Math.max(0, activeDelegatedSpotlights - 1);
+    if (disposed) return;
+    disposed = true;
+    if (isDocumentRoot) {
+      activeDelegatedSpotlights = Math.max(0, activeDelegatedSpotlights - 1);
+    }
     if (rafId !== null) window.cancelAnimationFrame(rafId);
     targetRoot.removeEventListener('pointermove', handleMove);
   };
@@ -982,7 +989,10 @@ export function initOpticalSegmentedControl(
     return Array.from(groupEl.querySelectorAll<HTMLElement>('.optical-seg-tab'));
   }
 
+  let destroyed = false;
+
   function update(animate = true) {
+    if (destroyed) return;
     const active =
       groupEl.querySelector<HTMLElement>(
         '.optical-seg-tab[aria-selected="true"], .optical-seg-tab[aria-checked="true"]'
@@ -1009,16 +1019,17 @@ export function initOpticalSegmentedControl(
       initialized = true;
       enableAnimRafId = window.requestAnimationFrame(() => {
         enableAnimRafId = null;
-        groupEl.setAttribute('data-animate', 'true');
+        if (!destroyed) groupEl.setAttribute('data-animate', 'true');
       });
     }
   }
 
   function scheduleUpdate(animate = true) {
+    if (destroyed) return;
     if (rafId !== null) window.cancelAnimationFrame(rafId);
     rafId = window.requestAnimationFrame(() => {
       rafId = null;
-      update(animate);
+      if (!destroyed) update(animate);
     });
   }
 
@@ -1077,6 +1088,7 @@ export function initOpticalSegmentedControl(
   const controller: OpticalSegmentedController = {
     update,
     destroy() {
+      destroyed = true;
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (enableAnimRafId !== null) window.cancelAnimationFrame(enableAnimRafId);
       groupEl.removeEventListener('keydown', onKeyDown);
@@ -1113,6 +1125,76 @@ export function initAllOpticalSegmentedControls(
 
   return () => {
     newlyCreated.forEach((c) => c.destroy());
+  };
+}
+
+/* ============================================================================
+   6. STEPLESS OPTICAL RANGE SLIDERS (--opt-slider-ratio SYNC)
+   ============================================================================ */
+
+const boundOpticalSliders = new WeakMap<HTMLInputElement, () => void>();
+
+/**
+ * Syncs an `.optical-slider` input's `--opt-slider-ratio` CSS variable (0..1)
+ * so the filled progress track stays locked to the exact thumb center without lag.
+ */
+export function syncOpticalSlider(input: HTMLInputElement | null | undefined): number {
+  if (!input) return 0;
+  const min = Number.parseFloat(input.min);
+  const max = Number.parseFloat(input.max);
+  const val = Number.parseFloat(input.value);
+  const lo = Number.isFinite(min) ? min : 0;
+  const hi = Number.isFinite(max) ? max : 100;
+  const span = hi - lo;
+  const ratio =
+    span > 0 && Number.isFinite(val)
+      ? Math.min(1, Math.max(0, (val - lo) / span))
+      : 0;
+  input.style.setProperty('--opt-slider-ratio', ratio.toFixed(6));
+  return ratio;
+}
+
+/**
+ * Binds live continuous progress-rail sync on all `.optical-slider` elements
+ * inside `root`. Safe in SSR and idempotent across repeated calls.
+ */
+export function initOpticalSliders(
+  root?: Document | HTMLElement
+): () => void {
+  if (!isBrowser()) return () => {};
+  const target = root ?? document;
+  const sliders = Array.from(
+    target.querySelectorAll<HTMLInputElement>('input[type="range"].optical-slider')
+  );
+  const newlyBound: Array<[HTMLInputElement, () => void]> = [];
+
+  for (const slider of sliders) {
+    syncOpticalSlider(slider);
+    if (boundOpticalSliders.has(slider)) continue;
+
+    const onUpdate = () => {
+      syncOpticalSlider(slider);
+    };
+    slider.addEventListener('input', onUpdate);
+    slider.addEventListener('change', onUpdate);
+
+    const cleanup = () => {
+      slider.removeEventListener('input', onUpdate);
+      slider.removeEventListener('change', onUpdate);
+      if (boundOpticalSliders.get(slider) === cleanup) {
+        boundOpticalSliders.delete(slider);
+      }
+    };
+    boundOpticalSliders.set(slider, cleanup);
+    newlyBound.push([slider, cleanup]);
+  }
+
+  return () => {
+    newlyBound.forEach(([slider, cleanup]) => {
+      if (boundOpticalSliders.get(slider) === cleanup) {
+        cleanup();
+      }
+    });
   };
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { initOpticalSegmentedControl } from '../core/optical-engine';
+import { initOpticalSegmentedControl } from '../core/optical-engine.js';
 
 export interface OpticalSegmentedOption<T extends string> {
   value: T;
@@ -56,7 +56,7 @@ export function OpticalSegmentedControl<T extends string>({
             type="button"
             role="radio"
             aria-checked={active}
-            aria-selected={active}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(opt.value)}
             className={`optical-seg-tab px-2.5 py-1 text-xs font-medium whitespace-nowrap cursor-pointer ${tabClassName}`.trim()}
           >

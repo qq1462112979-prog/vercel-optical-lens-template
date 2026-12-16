@@ -8,8 +8,8 @@ Vercel × Optical Lens combines **ultra-minimalist developer-tool precision** wi
 - **Restrained Tonal Hierarchy**: Primary surfaces are 100% opaque solid tones separated by subtle luminance steps (`canvas` -> `surface-1` -> `surface-2` -> `surface-3`) rather than heavy borders or noisy drop shadows.
 - **Selective Optical Refraction**: Chromatic prism dispersion and liquid-glass refraction are strictly reserved for **high-intent focal states** (cursor hover spotlights, active input frames, floating toasts, command palettes). Never flood static content with rainbow borders.
 - **4D Orthogonal Control Model**: Four independent HTML attributes on `<html>` control the entire visual system without conflicting:
-  1. `data-theme`: `oled` (Pure OLED Black) | `white` (Daylight Optical White) | `deep-cyan` (Abyssal Deep Cyan-Blue)
-  2. `data-prism`: `on` (Chromatic Spectrum) | `apo` (Apochromatic Monochrome — zero color dispersion, crisp monochrome hover spotlight & subtle uniform perimeter)
+  1. `data-theme`: `oled` (Pure OLED Black) | `white` (Daylight Optical White) | `deep-cyan` (Abyssal Deep Cyan-Blue) | `eclipse-red` (Solar Eclipse Red)
+  2. `data-prism`: `on` (Chromatic Spectrum) | `apo` (Apochromatic Monochrome — zero color dispersion, crisp monochrome hover spotlight & restrained directional monochrome arcs with zero static box perimeter)
   3. `data-ambient`: `on` (Subtle breathing flow on focused inputs / active focal cards) | `off` (Hover-only spotlight, ultra-quiet workspace)
   4. `data-font`: `geist` (Geist + Geist Mono) | `inter` (Inter + JetBrains Mono)
 
@@ -27,7 +27,7 @@ All text tiers and semantic status colors are calibrated for **WCAG 2.1 AA (≥ 
 - **Text Primary** (`--opt-text-primary`): `#ffffff` — Headings, primary values, active tabs
 - **Text Secondary** (`--opt-text-secondary`): `#b4b4bc` — Body copy, descriptions
 - **Text Muted** (`--opt-text-muted`): `#8f8f99` — Metadata, inactive controls
-- **Text Subtle** (`--opt-text-subtle`): `#7d7d87` — Section codes, table headers, placeholders
+- **Text Subtle** (`--opt-text-subtle`): `#878791` — Section codes, table headers, placeholders (≥ 4.5:1 across Z0–Z3 & segmented controls)
 - **Semantic Status**: Info `#38bdf8` · Success `#34d399` · Warning `#fbbf24` · Danger `#fb7185`
 
 ### Theme 2: Daylight Optical White (`data-theme="white"`)
@@ -38,18 +38,27 @@ All text tiers and semantic status colors are calibrated for **WCAG 2.1 AA (≥ 
 - **Text Primary** (`--opt-text-primary`): `#090b10` — Headings & high-contrast ink
 - **Text Secondary** (`--opt-text-secondary`): `#334155` — Body paragraphs
 - **Text Muted** (`--opt-text-muted`): `#475569` — Secondary labels
-- **Text Subtle** (`--opt-text-subtle`): `#5c6b7f` — Placeholders & metadata (calibrated ≥ 4.7:1 on `#eef1f5`)
-- **Semantic Status**: Info `#0060df` · Success `#047857` · Warning `#b45309` · Danger `#be123c`
+- **Text Subtle** (`--opt-text-subtle`): `#576578` — Placeholders & metadata (calibrated ≥ 4.65:1 across Z0–Z3)
+- **Semantic Status**: Info `#0060df` · Success `#046c4e` · Warning `#9a4406` · Danger `#be123c`
 
 ### Theme 3: Abyssal Deep Cyan-Blue (`data-theme="deep-cyan"`)
-- **Abyssal Ink Canvas** (`--opt-canvas`): `#020a0f` — Primary deep-water viewport
-- **Marine Slate Surface 1** (`--opt-surface-1`): `#06151e` — Base containers
-- **Deep Teal Surface 2** (`--opt-surface-2`): `#0a202d` — Elevated cards & drawers
-- **Trench Steel Surface 3** (`--opt-surface-3`): `#102c3d` — Nested controls & tracks
-- **Text Primary** (`--opt-text-primary`): `#f0faff` — Ice-white focal text
-- **Text Secondary** (`--opt-text-secondary`): `#b3d0e0` — Readable body copy
-- **Text Muted** (`--opt-text-muted`): `#82a8bf` — Secondary labels
-- **Text Subtle** (`--opt-text-subtle`): `#6e94ab` — Technical eyebrows & placeholders
+Restrained cool-obsidian base with whisper-level chroma so the cyan-blue identity is expressed primarily through optics, prism light, and scarce accents rather than color-flooded surfaces:
+- **Cool Obsidian Canvas** (`--opt-canvas`): `#020305` — Near-OLED viewport with subtle cool cast
+- **Slate Graphite Surface 1** (`--opt-surface-1`): `#090c0f` — Base containers
+- **Quiet Steel Surface 2** (`--opt-surface-2`): `#101419` — Elevated cards & drawers
+- **Muted Iron Surface 3** (`--opt-surface-3`): `#171d24` — Nested controls & tracks
+- **Text Primary** (`--opt-text-primary`): `#f5f8fa` · **Secondary**: `#a3adb6` · **Muted**: `#838f99` · **Subtle**: `#7a8691` (≥ 4.5:1 on both `Z2` and `Z3`)
+- **Scarce Accent**: `#22d3ee` (`rgba(34, 211, 238, 0.13)` tint) · Primary Button `#f2f7fa` / `#020305`
+- **Semantic Status**: Info `#38bdf8` · Success `#34d399` · Warning `#fbbf24` · Danger `#fb7185`
+
+### Theme 4: Solar Eclipse Red (`data-theme="eclipse-red"`)
+Inspired by a total solar eclipse: pitch-dark obsidian surfaces with only a whisper of warm umbra, letting crimson/amber corona optics and prism edges define the theme:
+- **Eclipse Obsidian Canvas** (`--opt-canvas`): `#030202` — Pitch-black eclipse viewport with subtle warm undertone
+- **Umbra Graphite Surface 1** (`--opt-surface-1`): `#0d0a0b` — Base containers & cards
+- **Charcoal Shadow Surface 2** (`--opt-surface-2`): `#141011` — Elevated cards, tracks & drawers
+- **Warm Charcoal Surface 3** (`--opt-surface-3`): `#1c1618` — Nested controls & skeletons
+- **Text Primary** (`--opt-text-primary`): `#faf7f7` · **Secondary**: `#ada4a5` · **Muted**: `#8e8485` · **Subtle**: `#887e7f` (≥ 4.5:1 on both `Z2` and `Z3`)
+- **Scarce Accent**: `#fb7185` (`rgba(244, 63, 94, 0.13)` tint) · Primary Button `#faf6f6` / `#030202`
 - **Semantic Status**: Info `#38bdf8` · Success `#34d399` · Warning `#fbbf24` · Danger `#fb7185`
 
 ---
@@ -57,9 +66,9 @@ All text tiers and semantic status colors are calibrated for **WCAG 2.1 AA (≥ 
 ## 3. Typography Rules
 
 - **CJK-Safe Font Stacks (Zero SimSun Fallback)**:
-  - `geist`: `"Geist", "PingFang SC", "Noto Sans SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif`
-  - `inter`: `"Inter", "PingFang SC", "Noto Sans SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif`
-  - Monospace pairs: `Geist Mono` / `JetBrains Mono` with matching CJK fallbacks.
+  - `geist`: `"Geist Variable", "Geist", "PingFang SC", "HarmonyOS Sans SC", "Source Han Sans SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif`
+  - `inter`: `"Inter Variable", "Inter", "PingFang SC", "HarmonyOS Sans SC", "Source Han Sans SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif`
+  - Monospace pairs: `Geist Mono Variable` / `Geist Mono` and `JetBrains Mono Variable` / `JetBrains Mono` with matching CJK fallbacks. Core `src/` stays zero-asset; `preview/` bundles lean Latin-only `@fontsource-variable/*` WOFF2 subsets (~138 KB total) for online and offline standalone parity.
 - **Display Tracking**:
   - Latin Display (`.optical-display`): `letter-spacing: -0.045em; line-height: 1.06; font-weight: 500;`
   - CJK Display (`.optical-display-cjk`): `letter-spacing: -0.02em; line-height: 1.22; font-weight: 500;`
@@ -74,7 +83,7 @@ All text tiers and semantic status colors are calibrated for **WCAG 2.1 AA (≥ 
 | **Z0 Canvas** | `0` | Solid canvas (`--opt-canvas`). Hosts WebGL hero shaders or base grids. |
 | **Z1 Solid Surfaces** | `10` / `25` | 100% opaque tonal cards (`surface-1`, `surface-2`). Defocused cards apply `--opt-dof-card-filter` (brightness dim in dark themes; saturation/contrast soften in white theme so light cards never turn muddy gray). |
 | **Z1-Edge Progressive Blur** | `--opt-z-progressive-blur` (`40`) | Fixed 3-layer top / 1-layer bottom gradient blur scrims that gently dissolve scrolled content; collapses automatically on `<768px` mobile and disables under `prefers-reduced-motion`. |
-| **Z2 Sticky Navigation** | `--opt-z-nav` (`50`) | Borderless `.optical-flat-nav` with `blur(12px)` and soft bottom fade into canvas (zero hard bottom divider). |
+| **Z2 Sticky Navigation** | `--opt-z-nav` (`50`) | Borderless `.optical-flat-nav` with `blur(18px) saturate(165%)` and soft bottom fade into canvas (zero hard bottom divider). |
 | **Z3 Stacked Toasts** | `--opt-z-toast` (`60`) | Borderless flat frosted glass cards (`.optical-toast-item.optical-liquid-glass`, decoupled `--opt-toast-bg` / `--opt-toast-filter` `blur(22px) saturate(210%) brightness(...)` / `--opt-toast-shadow`, 0px static border, 12px radius, 2px × 18px flat semantic micro-bar, zero radial glow). `.optical-toast-slot` stays permanently at `opacity: 1` (never creating a transient Backdrop Root during entry/exit), while `.optical-toast-item` smoothly interpolates `backdrop-filter` (`blur(0px) -> blur(22px)`), `background-color`, and `box-shadow` alongside inner-content `opacity` for zero-snap optical frost transitions. |
 | **Z4 Floating Drawer** | `--opt-z-drawer` (`75`) | Inset 12px floating solid `surface-2` panel (`rounded-2xl`) reusing `.optical-prism.prism-hover`. |
 | **Z5 Command Palette (⌘K)** | `--opt-z-palette` (`80`) | Centered `.optical-liquid-glass` modal. Opening Z4 or Z5 applies shallow DOF blur AND native `inert` to `#optical-viewport`. |
@@ -84,13 +93,14 @@ All text tiers and semantic status colors are calibrated for **WCAG 2.1 AA (≥ 
 ## 5. Component Stylings
 
 - **Prism Containers (`.optical-prism`)**:
-  - `::before` renders a **1px flush cursor spotlight** by placing radial-gradients directly in `background` (with only a simple 2-layer `content-box` XOR `no-clip` border mask — never a 3-layer `mask-composite`, and using `mask-clip: content-box, no-clip` with `border-box` fallback so the outer rounded corner is anti-aliased once by `border-radius: inherit` rather than squared to `alpha^2` by double outer clipping), ensuring strictly `rgba(0, 0, 0, 0)` outside the cursor radius so Chromium/Skia can never bleed faint halos onto distant rounded corners or pinch curved corners thinner than straight edges. Strictly gated to `@media (hover: hover) and (pointer: fine)`.
+  - `::before` renders a **1px flush cursor spotlight** by placing radial-gradients directly in `background-image` (`background-origin/clip: border-box; background-repeat: no-repeat`) over a `border: 1px solid transparent` + 2-layer `padding-box` XOR `no-clip` mask — never a 3-layer `mask-composite` and never `padding: 1px + content-box`. Using `border: 1px` aligns with Blink's border-width snapping at fractional DPI (preventing 150% scaling from inflating straight edges to 2px while curves stay ~1px), `no-clip` ensures the outer rounded corner is anti-aliased once by `border-radius: inherit` rather than squared to `alpha^2`, and zero pigment outside the spotlight radius prevents distant corner halos. Strictly gated to `@media (hover: hover) and (pointer: fine)`.
   - `::after` renders optional ambient breathing flow (`data-ambient="on"` — chromatic conic arcs in standard mode, or pure monochrome directional arcs in `data-prism="apo"` with zero static box borders), or a high-priority **1px semantic danger rim** (`[data-invalid="true"]`) that always overrides APO and ambient settings.
   - Dialog liquid glass surfaces (`.optical-dialog.optical-liquid-glass`) use a **155° directional 1px refraction rim** (`--opt-glass-rim`, 2-layer border mask) instead of uniform `inset` wireframe outlines; floating toasts (`.optical-toast-item`) suppress this rim to stay strictly 0px borderless in resting state.
   - **Rule**: Never put `overflow: hidden` directly on `.optical-prism` if children need outer focus outlines; keep `border-radius` consistent across parent and pseudo-elements.
 - **Segmented Controls (`.optical-seg-group`) vs File Tabs (`.optical-file-tab`)**:
-  - Use `.optical-seg-group` (borderless flat pill bar with `--opt-seg-track` & gliding `.optical-seg-indicator`) for 2–3 mutually exclusive mode/state switches (`OLED / White / Deep Cyan`, `BALANCED / QUIET / APO`, chart metric switches).
+  - Use `.optical-seg-group` (borderless flat pill bar with `--opt-seg-track` & gliding `.optical-seg-indicator`) for 2–4 mutually exclusive mode/state switches (`OLED / White / Deep Cyan / Eclipse Red`, `BALANCED / QUIET / APO`, chart metric switches).
   - Use `.optical-file-tab` (flat rounded-lg active fill `--opt-seg-bg`, no outer pill track) for multi-file code headers and document tab bars to avoid nested pill-in-pill clutter.
+- **Stepless Range Sliders (`.optical-slider`)**: 20px transparent hit zone over a 3px visual rail with continuous filled progress synced via `--opt-slider-ratio` (`initOpticalSliders()` / `syncOpticalSlider()`, `step="any"`).
 - **Buttons**: Pill-shaped (`rounded-full`) borderless tonal buttons:
   - Primary (`.optical-btn-primary`): High-contrast inverted ink (`#ffffff` on OLED, `#090b10` on White).
   - Tonal (`.optical-btn-tonal`): Subtle solid fill (`--opt-btn-tonal-bg`), lifts on hover.

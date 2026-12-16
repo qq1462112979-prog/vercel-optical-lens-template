@@ -16,7 +16,7 @@
 @import "@optical-lens/template/tokens.css";
 ```
 
-引入后即可直接使用以下语义工具类（自动随三套主题实时切换）：
+引入后即可直接使用以下语义工具类（自动随四套主题实时切换）：
 
 | 类别 | 可用 Tailwind 工具类 | 底层 CSS Token |
 |---|---|---|
@@ -24,7 +24,7 @@
 | 四级文本 | `text-ink-primary`, `text-ink-secondary`, `text-ink-muted`, `text-ink-subtle` | `--opt-text-primary`, `--opt-text-secondary`, `--opt-text-muted`, `--opt-text-subtle` |
 | 分割线与强调 | `border-divider`, `bg-accent-bg`, `text-accent-fg` | `--opt-divider`, `--opt-accent-bg`, `--opt-accent-fg` |
 | 语义状态色 | `text-status-info`, `text-status-success`, `text-status-warning`, `text-status-danger`（同支持 `bg-status-*`） | `--opt-status-info / success / warning / danger` |
-| 暗色变体 | `dark:...` | 自动匹配 `data-theme="oled"` 与 `data-theme="deep-cyan"` |
+| 暗色变体 | `dark:...` | 自动匹配 `oled` / `deep-cyan` / `eclipse-red` 及默认未设属性状态 |
 | 字体与动效 | `font-sans`, `font-mono`, `ease-optical` | `--opt-font-sans`, `--opt-font-mono`, `--opt-ease` |
 
 ---
@@ -160,7 +160,7 @@ export function ThemeToolbar() {
 7. **APO + 报错态优先级**：同时开启 `data-prism="apo"` 与 `data-ambient="off"`，触发表单 `data-invalid="true"`，确认 1px 语义危险红框正常显示。
 8. **键盘隔离与焦点归还**：打开抽屉或 ⌘K 后连续按 `Tab`，确认焦点不会穿透到底层模糊页面（`inert` 生效），按 `Escape` 后焦点回到触发按钮。
 9. **减弱动态与低功耗降级**：开启系统 `prefers-reduced-motion: reduce` 或 `data-optical-reduced="true"`，确认渐进模糊隐藏、液态玻璃降级为实色、`scroll-behavior` 恢复 `auto`、WebGL 停止空转。
-10. **三主题 WCAG AA 对比度**：分别切换 `oled`、`white`、`deep-cyan`，检查辅助文字、占位符与四种状态色清晰易读。
+10. **四主题 WCAG AA 对比度**：分别切换 `oled`、`white`、`deep-cyan`、`eclipse-red`，检查辅助文字、占位符与四种状态色清晰易读。
 11. **移动端与触屏体验**：在 375px 窄屏与触屏模拟下检查导航栏不裁切、无粘滞 hover、单条 Toast 点击不永久暂停。
 12. **跨浏览器回归**：在 Chrome/Edge（验证 SVG 折射）、Safari 与 Firefox（验证 CSS 降级与 `::-moz-range-thumb` 滑块）各走查一遍。
 

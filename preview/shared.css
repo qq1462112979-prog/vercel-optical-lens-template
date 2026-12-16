@@ -1,3 +1,4 @@
+@import "./fonts.css";
 @import "tailwindcss";
 @import "../src/core/tailwind-theme.css";
 @import "../src/core/optical-tokens.css";

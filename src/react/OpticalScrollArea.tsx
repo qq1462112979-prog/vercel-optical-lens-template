@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
-import { initOpticalScrollArea } from '../core/optical-engine';
+import { initOpticalScrollArea } from '../core/optical-engine.js';
 
 export interface OpticalScrollAreaProps {
   children: ReactNode;

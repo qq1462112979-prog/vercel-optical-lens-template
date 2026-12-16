@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type RefObject } from 'react';
-import { bindPrismSpotlight, resetPrismSpotlight } from '../core/optical-engine';
+import { bindPrismSpotlight, resetPrismSpotlight } from '../core/optical-engine.js';
 
 /**
  * Attaches an isolated rAF-throttled 1px spotlight binder to a specific element ref.

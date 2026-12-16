@@ -1,11 +1,19 @@
-export { OpticalProvider, type OpticalProviderProps, type OpticalContextValue } from './OpticalProvider';
-export { OpticalScrollArea, type OpticalScrollAreaProps } from './OpticalScrollArea';
+export { OpticalProvider, type OpticalProviderProps, type OpticalContextValue } from './OpticalProvider.js';
+export { OpticalScrollArea, type OpticalScrollAreaProps } from './OpticalScrollArea.js';
 export {
   OpticalSegmentedControl,
   type OpticalSegmentedControlProps,
   type OpticalSegmentedOption,
-} from './OpticalSegmentedControl';
-export { useOpticalConfig } from './useOpticalConfig';
-export { usePrismSpotlight } from './usePrismSpotlight';
-export { getOpticalInitScript } from '../core/optical-engine';
+} from './OpticalSegmentedControl.js';
+export { useOpticalConfig } from './useOpticalConfig.js';
+export { usePrismSpotlight } from './usePrismSpotlight.js';
+export {
+  getOpticalInitScript,
+  type OpticalTheme,
+  type OpticalPrismMode,
+  type OpticalAmbientMode,
+  type OpticalFontPreset,
+  type OpticalConfig,
+  type ResolvedOpticalConfig,
+} from '../core/optical-engine.js';
 

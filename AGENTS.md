@@ -6,8 +6,8 @@
 
 ## 1. 架构真相源（Single Source of Truth）
 
-- **唯一视觉源**：`src/core/optical-tokens.css`（三主题 Token、无描边实体色阶、光学棱镜、毛玻璃、动效与低功耗降级）。
-- **唯一运行时引擎**：`src/core/optical-engine.ts`（零依赖、SSR 安全，提供光标聚焦委托、增量 Toast、分段器、悬浮滚动条与 `inert` 焦点锁）。
+- **唯一视觉源**：`src/core/optical-tokens.css`（四套官方主题 Token、无描边实体色阶、光学棱镜、毛玻璃、动效与低功耗降级）。
+- **唯一运行时引擎**：`src/core/optical-engine.ts`（零依赖、SSR 安全，提供光标聚焦委托、增量 Toast、分段器、无级滑块 `--opt-slider-ratio` 同步、悬浮滚动条与 `inert` 焦点锁）。
 - **样式与框架适配**：
   - Tailwind v4：`src/core/tailwind-theme.css`（映射 `bg-canvas` / `bg-surface-1..3` / `text-ink-*` / `border-divider`）。
   - Tailwind v3：`src/core/tailwind-v3-preset.ts`。
@@ -19,20 +19,21 @@
 ## 2. Vibecoding 业务开发落地规范（DO / DON'T）
 
 ### 2.1 色彩、层级与无描边原则
-- **强制使用语义 Token**：一律使用 `bg-canvas` / `bg-surface-1` / `bg-surface-2` / `bg-surface-3` 与 `text-ink-primary` / `text-ink-secondary` / `text-ink-muted` / `text-ink-subtle`，**禁止**硬编码 `#000`、`#fff`、`bg-zinc-*`、`text-gray-*` 或半透明白/黑叠加，确保 `oled` / `white` / `deep-cyan` 三套主题无缝切换且满足 WCAG AA（≥ 4.5:1）。
+- **强制使用语义 Token**：一律使用 `bg-canvas` / `bg-surface-1` / `bg-surface-2` / `bg-surface-3` 与 `text-ink-primary` / `text-ink-secondary` / `text-ink-muted` / `text-ink-subtle`，**禁止**硬编码 `#000`、`#fff`、`bg-zinc-*`、`text-gray-*` 或半透明白/黑叠加，确保 `oled` / `white` / `deep-cyan` / `eclipse-red` 四套主题无缝切换且满足 WCAG AA（≥ 4.5:1）。
 - **去描边实体层级**：卡片、输入框容器、色块与分段器轨道依靠 `Z0 → Z3` 实色色阶区分层级，**禁止**默认套 `border border-divider` 或 3D 内阴影/斜面高光（仅允许数据表上下收口细线、分组内部分割线 `border-t border-divider` 与输入校验危险态）。
 - **稀缺强调色**：`--opt-accent-fg` / `--opt-accent-bg` 仅用于关键强调与稀缺徽章；主按钮使用高反差反色 `.optical-btn-primary`，次级操作使用 `.optical-btn-tonal` / `.optical-btn-ghost`。
 
 ### 2.2 组件选型与反模式红线
 | 场景 | 正确用法 | 严禁写法 |
 | :--- | :--- | :--- |
-| 2–3 项互斥模式切换（主题/指标/预设） | `.optical-seg-group` + `.optical-seg-tab`（纯平无框滑动指示器） | 手写带外框/3D 投影的胶囊组 |
+| 2–4 项互斥模式切换（主题/指标/预设） | `.optical-seg-group` + `.optical-seg-tab`（纯平无框滑动指示器） | 手写带外框/3D 投影的胶囊组 |
 | 多文件代码块 / 文档标签栏 | `.optical-file-tab`（扁平标签，无外层胶囊轨道） | 胶囊套胶囊（Pill-in-Pill） |
 | Hero 顶部版本或状态提示 | 简洁纯文字等宽眉标（Eyebrow），或融入遥测数据列 | 带底色的大胶囊里再套小胶囊公告条 |
 | 动态高度展开/筛选（代码块、表格） | `.optical-collapse` 外层 + `.optical-collapse-content` 内层测高过渡 | 写死巨大 `max-height` 或固定空白 `min-h` 留白 |
 | 悬浮通知 | `createToastStackController()`（`.optical-toast-item.optical-liquid-glass`，0px 外框 + 2px 语义微条） | 自写圆点外扩光晕、155° 拟物描边或重投影气泡 |
 | 精密数据表 | 无外框齐平画布布局 + 悬停仅将非当前行单元格降为 `opacity: 0.36` | 给非悬停行加 `filter: blur()`（浅色主题会发灰糊成一团） |
 | 抽屉 / 模态框打开 | 同步调用 `setViewportOverlayState(true)` 对 `#optical-viewport` 施加景深与原生 `inert` | 只盖半透明遮罩而不锁底层键盘焦点 |
+| 胶囊按钮交互（`.optical-btn-*`） | 仅靠实色悬停明度变化与按压缩放表达层级反馈 | 给小尺寸 `rounded-full` 按钮叠加 `.optical-prism`（聚光灯直径过大导致 360° 全亮、半圆端显细） |
 | 桌面端主容器宽度 | 默认 `max-w-7xl mx-auto px-4 sm:px-8`（移动端自适应） | 过窄的 `max-w-4xl` / `max-w-5xl` 浪费宽屏空间 |
 
 ### 2.3 零布局抖动（Zero-CLS）要求
@@ -46,10 +47,10 @@
 
 1. **禁止触发毛玻璃 Backdrop Root 陷阱（CSS Filter Effects L2）**
    - 任何包含 `backdrop-filter` 子元素的祖先节点（如 `.optical-toast-slot`）**全生命周期严禁设置 `opacity < 1`、`will-change: opacity` 或 `filter !== none`**（包括入场/离场动画期间）。否则浏览器会创建临时 Backdrop Root，导致毛玻璃在过渡期间失效、结束瞬间硬切跳变。
-   - 通知入场/离场必须保持槽位与卡片恒定 `opacity: 1`，在 `.optical-toast-item` 自身连续插值 `backdrop-filter`、`background-color`、`box-shadow`，并确保三套主题 `--opt-toast-filter` 与零态维持完全一致的 3 函数签名（`blur(...) saturate(...) brightness(...)`）。
-2. **保护 1px 圆角棱镜遮罩（防圆角晕影 & 防 `alpha²` 变细）**
-   - 光标聚光灯 `radial-gradient` 必须写在 `background` 中，严禁改成 3 层 `mask-composite: intersect, exclude`（Chromium Skia 会在远处圆角溢出微弱晕影）。
-   - `::before` / `::after` 1px 描边遮罩必须保留两层 `border-box` 回退 + `mask-clip: content-box, no-clip`（`-webkit-mask-clip` 写在标准属性之前），确保外圆角只抗锯齿一次，不出现圆角比直边细一半的衰减。
+   - 通知入场/离场必须保持槽位与卡片恒定 `opacity: 1`，在 `.optical-toast-item` 自身连续插值 `backdrop-filter`、`background-color`、`box-shadow`，并确保四套主题 `--opt-toast-filter` 与零态维持完全一致的 3 函数签名（`blur(...) saturate(...) brightness(...)`）。
+2. **保护 1px 圆角棱镜遮罩（防圆角晕影、防非整数 DPI 直边翻倍 & 防 `alpha²` 变细）**
+   - 光标聚光灯 `radial-gradient` 必须写在 `background-image` 中，严禁改成 3 层 `mask-composite: intersect, exclude`（Chromium Skia 会在远处圆角溢出微弱晕影）。
+   - `::before` / `::after` 1px 描边遮罩必须使用 `box-sizing: border-box` + `border: 1px solid transparent` + `mask-clip: padding-box, no-clip`（`-webkit-mask-clip` 写在标准属性之前），配合 `background-origin: border-box; background-clip: border-box; background-repeat: no-repeat` 且状态覆盖仅改 `background-image` / `background-color`——严禁退回 `padding: 1px + content-box`（150% DPI 下直边会被取整拉成 2px、圆角仅 ~1px），同时确保外圆角只抗锯齿一次且渐变不在 1px 边框处回绕。
    - `data-prism="apo"` 模式必须保持纯单色方向弧光，严禁退回 360° 静态死框线。
 3. **LightningCSS / Tailwind v4 编译顺序**
    - `-webkit-backdrop-filter`、`-webkit-mask`、`-webkit-mask-clip` 必须始终写在对应无前缀标准属性之前。
@@ -66,6 +67,6 @@ npm test      # Vitest 单元测试（SSR 安全、4D 状态、Toast 增量 DOM�
 npm run build # tsc --noEmit + build:lib + build:site + build:standalone（生成离线 HTML）
 ```
 
-- 修改 `src/core/optical-tokens.css` 的遮罩、毛玻璃或过渡动画后，须核验 `dist-standalone/*.html` 编译后的 CSS 未被 LightningCSS 误删关键前缀或滤镜函数，并在真实 Chromium 中抽查三套主题（`oled` / `white` / `deep-cyan`）的视觉渲染。
+- 修改 `src/core/optical-tokens.css` 的遮罩、毛玻璃或过渡动画后，须核验 `dist-standalone/*.html` 编译后的 CSS 未被 LightningCSS 误删关键前缀或滤镜函数，并在真实 Chromium 中抽查四套主题（`oled` / `white` / `deep-cyan` / `eclipse-red`）的视觉渲染。
 - 修改核心设计行为或新增公共 Token / 原子类后，同步更新 `DESIGN.md`。
 

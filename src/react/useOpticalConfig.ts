@@ -7,8 +7,16 @@ import {
   subscribeOpticalConfig,
   type OpticalConfig,
   type ResolvedOpticalConfig,
-} from '../core/optical-engine';
-import { useOpticalContext } from './OpticalProvider';
+} from '../core/optical-engine.js';
+import { useOpticalContext } from './OpticalProvider.js';
+
+const SSR_DEFAULT_CONFIG: ResolvedOpticalConfig = {
+  theme: 'oled',
+  prism: 'on',
+  ambient: 'on',
+  font: 'geist',
+  reduced: false,
+};
 
 /**
  * Reactive hook for reading and updating the 4D optical configuration.
@@ -16,8 +24,8 @@ import { useOpticalContext } from './OpticalProvider';
  */
 export function useOpticalConfig() {
   const ctx = useOpticalContext();
-  const [standaloneConfig, setStandaloneConfig] = useState<ResolvedOpticalConfig>(() =>
-    getOpticalConfig()
+  const [standaloneConfig, setStandaloneConfig] = useState<ResolvedOpticalConfig>(
+    SSR_DEFAULT_CONFIG
   );
 
   useEffect(() => {

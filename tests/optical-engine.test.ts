@@ -10,6 +10,8 @@ import {
   bindDelegatedPrismSpotlights,
   createToastStackController,
   initOpticalSegmentedControl,
+  initOpticalSliders,
+  syncOpticalSlider,
 } from '../src/core/optical-engine';
 
 describe('Optical Lens Runtime Engine v3.0', () => {
@@ -61,6 +63,9 @@ describe('Optical Lens Runtime Engine v3.0', () => {
     expect(listener).toHaveBeenCalledWith(
       expect.objectContaining({ theme: 'deep-cyan', prism: 'apo' })
     );
+    setOpticalConfig({ theme: 'eclipse-red' }, false);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('eclipse-red');
+    expect(getOpticalInitScript()).toContain("'eclipse-red':1");
     unsub();
   });
 
@@ -76,15 +81,72 @@ describe('Optical Lens Runtime Engine v3.0', () => {
   it('toggles data-overlay-open, aria-hidden, and inert on viewport', () => {
     const vp = document.createElement('div');
     vp.id = 'optical-viewport';
+    Object.defineProperty(vp, 'inert', { value: false, writable: true, configurable: true });
     document.body.appendChild(vp);
 
     setViewportOverlayState(true);
     expect(vp.getAttribute('data-overlay-open')).toBe('true');
     expect(vp.getAttribute('aria-hidden')).toBe('true');
+    expect(vp.inert).toBe(true);
 
     setViewportOverlayState(false);
     expect(vp.getAttribute('data-overlay-open')).toBeNull();
     expect(vp.getAttribute('aria-hidden')).toBeNull();
+    expect(vp.inert).toBe(false);
+  });
+
+  it('executes getOpticalInitScript safely on corrupt JSON, prototype keys, and storageKey: false', () => {
+    window.localStorage.setItem('broken-key', '{corrupt-json');
+    const script1 = getOpticalInitScript({
+      storageKey: 'broken-key',
+      defaults: { theme: 'deep-cyan', prism: 'apo', font: 'inter' },
+    });
+    new Function(script1)();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('deep-cyan');
+    expect(document.documentElement.getAttribute('data-prism')).toBe('apo');
+    expect(document.documentElement.getAttribute('data-font')).toBe('inter');
+
+    window.localStorage.setItem(
+      'proto-key',
+      JSON.stringify({ theme: 'toString', prism: 'constructor', font: 'valueOf' })
+    );
+    const script2 = getOpticalInitScript({
+      storageKey: 'proto-key',
+      defaults: { theme: 'eclipse-red', prism: 'apo', font: 'inter' },
+    });
+    new Function(script2)();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('eclipse-red');
+    expect(document.documentElement.getAttribute('data-prism')).toBe('apo');
+    expect(document.documentElement.getAttribute('data-font')).toBe('inter');
+
+    window.localStorage.setItem('ignored-key', JSON.stringify({ theme: 'white' }));
+    const script3 = getOpticalInitScript({
+      storageKey: false,
+      defaults: { theme: 'deep-cyan' },
+    });
+    new Function(script3)();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('deep-cyan');
+  });
+
+  it('stays safe in true SSR environments without window or document', () => {
+    vi.stubGlobal('window', undefined);
+    vi.stubGlobal('document', undefined);
+    try {
+      expect(initOpticalEngine()).toBe('css-fallback');
+      expect(getOpticalConfig()).toEqual({
+        theme: 'oled',
+        prism: 'on',
+        ambient: 'on',
+        font: 'geist',
+        reduced: false,
+      });
+      expect(setOpticalConfig({ theme: 'white' }).theme).toBe('white');
+      expect(() => bindDelegatedPrismSpotlights()()).not.toThrow();
+      expect(() => initOpticalSliders()()).not.toThrow();
+      expect(syncOpticalSlider(null)).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('renders toasts with .optical-liquid-glass, semantic tokens, and incremental DOM nodes', () => {
@@ -146,6 +208,57 @@ describe('Optical Lens Runtime Engine v3.0', () => {
     expect(ctrl3).not.toBeNull();
     expect(ctrl3).not.toBe(ctrl);
     ctrl3?.destroy();
+  });
+
+  it('syncs stepless optical slider progress ratio idempotently and cleans up', () => {
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.className = 'optical-slider';
+    slider.min = '0.2';
+    slider.max = '1.2';
+    slider.step = 'any';
+    slider.value = '0.86';
+    document.body.appendChild(slider);
+
+    const cleanup1 = initOpticalSliders(document.body);
+    expect(Number.parseFloat(slider.style.getPropertyValue('--opt-slider-ratio'))).toBeCloseTo(
+      0.66,
+      4
+    );
+
+    // Repeated init must not duplicate listeners
+    const cleanup2 = initOpticalSliders(document.body);
+    slider.value = '0.4525';
+    slider.dispatchEvent(new Event('input'));
+    expect(Number.parseFloat(slider.style.getPropertyValue('--opt-slider-ratio'))).toBeCloseTo(
+      0.2525,
+      4
+    );
+
+    // Programmatic sync helper clamps cleanly & handles degenerate edge cases
+    slider.value = '1.2';
+    expect(syncOpticalSlider(slider)).toBeCloseTo(1, 6);
+    expect(syncOpticalSlider(null)).toBe(0);
+
+    const flatSlider = document.createElement('input');
+    flatSlider.type = 'range';
+    flatSlider.min = '1';
+    flatSlider.max = '1';
+    flatSlider.value = '1';
+    expect(syncOpticalSlider(flatSlider)).toBe(0);
+
+    // Calling a stale cleanup1 after re-binding must not kill cleanup3's active listener
+    cleanup2();
+    cleanup1();
+    const cleanup3 = initOpticalSliders(document.body);
+    cleanup1();
+    slider.value = '0.7';
+    slider.dispatchEvent(new Event('input'));
+    expect(Number.parseFloat(slider.style.getPropertyValue('--opt-slider-ratio'))).toBeCloseTo(
+      0.5,
+      4
+    );
+    cleanup3();
   });
 });
 

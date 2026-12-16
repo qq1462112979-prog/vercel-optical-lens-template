@@ -7,6 +7,7 @@
 ## 目录结构
 
 ```text
+├── AGENTS.md                       # AI Coding Agent 工程红线、选型与验收规范
 ├── DESIGN.md                       # Stitch 兼容的设计系统规范文档
 ├── README.md                       # 本说明文档
 ├── package.json                    # 包导出、脚本与依赖配置
@@ -14,19 +15,22 @@
 ├── src/
 │   ├── index.ts                    # 核心包主入口导出
 │   ├── core/
-│   │   ├── optical-tokens.css      # 唯一真源 CSS（@layer 隔离 + 三主题 + WCAG AA）
-│   │   ├── optical-engine.ts       # 框架无关 TS 引擎（SSR 安全 + rAF + 增量 Toast + inert）
+│   │   ├── optical-tokens.css      # 唯一真源 CSS（@layer 隔离 + 四主题 + WCAG AA）
+│   │   ├── optical-engine.ts       # 框架无关 TS 引擎（SSR 安全 + rAF + 增量 Toast + 滑块 + inert）
 │   │   ├── tailwind-theme.css      # Tailwind v4 @theme 与 dark 变体映射
 │   │   └── tailwind-v3-preset.ts   # Tailwind v3 兼容 Preset
 │   └── react/
+│       ├── index.ts                # React 适配层主入口导出
 │       ├── OpticalProvider.tsx     # React / Next.js 客户端 Provider
+│       ├── OpticalSegmentedControl.tsx # 声明式平滑分段控件
 │       ├── OpticalScrollArea.tsx   # 零偏移悬浮滚动条组件
 │       ├── useOpticalConfig.ts     # 4D 光学状态响应式 Hook
 │       └── usePrismSpotlight.ts    # 局部 1px 聚光灯绑定 Hook
 ├── preview/                        # 直接引用 src/core/* 真实源码的交互预览页
-│   ├── shared.css                  # Tailwind v4 + tailwind-theme.css + optical-tokens.css
+│   ├── fonts.css                   # 预览专用精简拉丁可变字体子集（离线自动内联）
+│   ├── shared.css                  # Tailwind v4 + fonts.css + tailwind-theme.css + optical-tokens.css
 │   ├── component-kit.html/.ts      # 10 组光学组件交互图鉴
-│   └── theme-variants.html/.ts     # WebGL 棱镜体积光 & 实时 Tokens 实验室
+│   └── theme-variants.html/.ts     # WebGL 棱镜体积光、四主题对比与轻量自定义配色实验室
 ├── docs/
 │   └── tailwind-integration.md     # Tailwind v4/v3、Next.js App Router、本地字体与 QA 指南
 ├── tests/
@@ -50,7 +54,7 @@ npm run dev
 启动后浏览器访问控制台输出的本地地址（默认 `http://localhost:5173`），即可实时体验：
 - `/` — 模板中枢入口
 - `/preview/component-kit.html` — 10 组光学组件图鉴
-- `/preview/theme-variants.html` — WebGL 体积光与三主题实验室
+- `/preview/theme-variants.html` — WebGL 体积光、四主题与自定义配色实验室
 
 ### 2. 导出可双击的离线单文件 HTML
 
@@ -148,8 +152,8 @@ setOpticalConfig({ theme: 'white', prism: 'apo' });
 | 浏览器 | 最低版本 | 关键特性支持说明 |
 |---|---|---|
 | Chrome / Edge | **105+** | 全特性支持（含 Chromium SVG `#optical-refract` 液态玻璃折射） |
-| Safari | **16.4+** | 支持 `@property`、`:has()`、`mask-composite`；液态玻璃优雅降级为 CSS `blur(16px)` |
-| Firefox | **128+** | 支持 `@property`、`:has()` 与定制 `::-moz-range-thumb`；液态玻璃优雅降级为 CSS `blur(16px)` |
+| Safari | **16.4+** | 支持 `@property`、`:has()`、`mask-composite`；液态玻璃优雅降级为 CSS `blur(22px)` |
+| Firefox | **128+** | 支持 `@property`、`:has()` 与定制 `::-moz-range-thumb`；液态玻璃优雅降级为 CSS `blur(22px)` |
 
 ---
 

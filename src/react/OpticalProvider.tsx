@@ -13,13 +13,22 @@ import {
   bindDelegatedPrismSpotlights,
   getOpticalConfig,
   initOpticalEngine,
+  sanitizeOpticalConfig,
   setOpticalConfig,
   setViewportOverlayState,
   subscribeOpticalConfig,
   type OpticalConfig,
   type OpticalInitOptions,
   type ResolvedOpticalConfig,
-} from '../core/optical-engine';
+} from '../core/optical-engine.js';
+
+const SSR_DEFAULT_CONFIG: ResolvedOpticalConfig = {
+  theme: 'oled',
+  prism: 'on',
+  ambient: 'on',
+  font: 'geist',
+  reduced: false,
+};
 
 export interface OpticalContextValue {
   config: ResolvedOpticalConfig;
@@ -48,14 +57,33 @@ export function OpticalProvider({
   respectSystemReducedMotion = true,
   enableDelegatedSpotlights = true,
 }: OpticalProviderProps) {
-  const [config, setConfig] = useState<ResolvedOpticalConfig>(() => getOpticalConfig());
+  const defaultTheme = defaults?.theme;
+  const defaultPrism = defaults?.prism;
+  const defaultAmbient = defaults?.ambient;
+  const defaultFont = defaults?.font;
+  const defaultReduced = defaults?.reduced;
+
+  const stableDefaults = useMemo<OpticalConfig | undefined>(() => {
+    const raw: OpticalConfig = {};
+    if (defaultTheme !== undefined) raw.theme = defaultTheme;
+    if (defaultPrism !== undefined) raw.prism = defaultPrism;
+    if (defaultAmbient !== undefined) raw.ambient = defaultAmbient;
+    if (defaultFont !== undefined) raw.font = defaultFont;
+    if (defaultReduced !== undefined) raw.reduced = defaultReduced;
+    return Object.keys(raw).length > 0 ? sanitizeOpticalConfig(raw) : undefined;
+  }, [defaultTheme, defaultPrism, defaultAmbient, defaultFont, defaultReduced]);
+
+  const [config, setConfig] = useState<ResolvedOpticalConfig>(() => ({
+    ...SSR_DEFAULT_CONFIG,
+    ...stableDefaults,
+  }));
   const [refractionMode, setRefractionMode] = useState<'svg-refract' | 'css-fallback'>(
     'css-fallback'
   );
 
   useEffect(() => {
     const mode = initOpticalEngine({
-      defaults,
+      defaults: stableDefaults,
       storageKey,
       injectSvgFilter,
       respectSystemReducedMotion,
@@ -73,7 +101,7 @@ export function OpticalProvider({
       unsubSpotlight();
     };
   }, [
-    defaults,
+    stableDefaults,
     storageKey,
     injectSvgFilter,
     respectSystemReducedMotion,

@@ -5,14 +5,17 @@ import {
   initAllOpticalSegmentedControls,
   initOpticalEngine,
   initOpticalScrollArea,
+  initOpticalSliders,
   setOpticalConfig,
   subscribeOpticalConfig,
+  syncOpticalSlider,
   type OpticalFontPreset,
   type OpticalTheme,
 } from '../src/core/optical-engine';
 
 initOpticalEngine({ injectSvgFilter: true });
 bindDelegatedPrismSpotlights();
+initOpticalSliders();
 
 const toastStackEl = document.getElementById('optical-toast-stack');
 const toasts = toastStackEl
@@ -83,9 +86,17 @@ if (heroEl && prismCanvas) {
 const themeBgRGB: Record<OpticalTheme, [number, number, number]> = {
   oled: [0.0, 0.0, 0.0],
   white: [0.9686, 0.9725, 0.9804],
-  'deep-cyan': [0.0078, 0.0392, 0.0588],
+  'deep-cyan': [0.0078, 0.0118, 0.0196],
+  'eclipse-red': [0.0118, 0.0078, 0.0078],
 };
-const themeCodeMap: Record<OpticalTheme, number> = { oled: 0.0, white: 1.0, 'deep-cyan': 2.0 };
+const themeCodeMap: Record<OpticalTheme, number> = {
+  oled: 0.0,
+  white: 1.0,
+  'deep-cyan': 2.0,
+  'eclipse-red': 3.0,
+};
+
+let customPrismOverride: { bg: [number, number, number]; bgHex: string; mode: 'dark' | 'light' } | null = null;
 
 let gl: WebGLRenderingContext | null = null;
 let glProgram: WebGLProgram | null = null;
@@ -186,6 +197,10 @@ if (gl) {
         colR = mix(colR, vec3(0.32, 0.84, 0.98), smoothstep(0.62, 1.0, pR));
         colB = mix(vec3(0.95, 0.62, 0.72), vec3(0.32, 0.86, 0.68), smoothstep(0.0, 0.50, pB));
         colB = mix(colB, vec3(0.28, 0.78, 0.96), smoothstep(0.50, 1.0, pB));
+      } else if (u_theme > 2.5) {
+        colL = mix(vec3(0.86, 0.12, 0.30), vec3(0.99, 0.44, 0.52), smoothstep(0.0, 1.0, pL));
+        colR = mix(vec3(0.98, 0.48, 0.22), vec3(1.0, 0.78, 0.64), smoothstep(0.0, 1.0, pR));
+        colB = mix(vec3(0.76, 0.24, 0.64), vec3(0.96, 0.25, 0.38), smoothstep(0.0, 1.0, pB));
       } else if (u_theme > 1.5) {
         colL = mix(vec3(0.54, 0.36, 0.96), vec3(0.30, 0.64, 0.98), smoothstep(0.0, 1.0, pL));
         colR = mix(vec3(0.22, 0.78, 0.98), vec3(0.56, 0.94, 0.98), smoothstep(0.0, 1.0, pR));
@@ -198,7 +213,11 @@ if (gl) {
       }
 
       if (u_apo > 0.5) {
-        vec3 mono = (u_theme > 1.5) ? vec3(0.68, 0.92, 0.98) : ((u_theme > 0.5 && u_theme < 1.5) ? vec3(0.22, 0.27, 0.36) : vec3(0.92, 0.94, 0.98));
+        vec3 mono = (u_theme > 2.5)
+          ? vec3(0.99, 0.84, 0.86)
+          : ((u_theme > 1.5)
+              ? vec3(0.68, 0.92, 0.98)
+              : ((u_theme > 0.5 && u_theme < 1.5) ? vec3(0.22, 0.27, 0.36) : vec3(0.92, 0.94, 0.98)));
         colL = mono; colR = mono; colB = mono;
       }
 
@@ -239,7 +258,9 @@ if (gl) {
         outCol = mix(triInterior, wash, outside);
       } else {
         vec3 accum = vec3(0.0);
-        vec3 hotWhite = (u_theme > 1.5) ? vec3(0.90, 0.98, 1.0) : vec3(1.0, 0.99, 1.0);
+        vec3 hotWhite = (u_theme > 2.5)
+          ? vec3(1.0, 0.94, 0.95)
+          : ((u_theme > 1.5) ? vec3(0.90, 0.98, 1.0) : vec3(1.0, 0.99, 1.0));
 
         accum += colL * (eL_mid + eL_beam) + mix(colL, hotWhite, 0.62) * eL_rim;
         accum += colR * (eR_mid + eR_beam) + mix(colR, hotWhite, 0.62) * eR_rim;
@@ -330,17 +351,22 @@ function drawFrame(now: number) {
   const t = staticMode ? 1.2 : (now - startTs) * 0.001;
   const isAmbientOn = cfg.ambient === 'on';
 
-  const targetInf = !staticMode && lightState.mouseActive ? 1.0 : 0.0;
-  lightState.mouseInfluence += (targetInf - lightState.mouseInfluence) * 0.065;
-
   const autoAngle = t * 0.36 - 0.5;
   const autoX = Math.cos(autoAngle);
   const autoY = Math.sin(autoAngle);
 
-  const targetX = autoX * (1 - lightState.mouseInfluence * 0.95) + lightState.mouseDirX * (lightState.mouseInfluence * 0.95);
-  const targetY = autoY * (1 - lightState.mouseInfluence * 0.95) + lightState.mouseDirY * (lightState.mouseInfluence * 0.95);
-  lightState.curDirX += (targetX - lightState.curDirX) * 0.09;
-  lightState.curDirY += (targetY - lightState.curDirY) * 0.09;
+  if (staticMode) {
+    lightState.mouseInfluence = 0;
+    lightState.curDirX = autoX;
+    lightState.curDirY = autoY;
+  } else {
+    const targetInf = lightState.mouseActive ? 1.0 : 0.0;
+    lightState.mouseInfluence += (targetInf - lightState.mouseInfluence) * 0.065;
+    const targetX = autoX * (1 - lightState.mouseInfluence * 0.95) + lightState.mouseDirX * (lightState.mouseInfluence * 0.95);
+    const targetY = autoY * (1 - lightState.mouseInfluence * 0.95) + lightState.mouseDirY * (lightState.mouseInfluence * 0.95);
+    lightState.curDirX += (targetX - lightState.curDirX) * 0.09;
+    lightState.curDirY += (targetY - lightState.curDirY) * 0.09;
+  }
   const nLen = Math.hypot(lightState.curDirX, lightState.curDirY) || 1;
   const dx = lightState.curDirX / nLen;
   const dy = lightState.curDirY / nLen;
@@ -381,19 +407,35 @@ function drawFrame(now: number) {
   }
 
   if (gl && glProgram && glUniforms) {
-    const bg = themeBgRGB[cfg.theme];
+    const bg = customPrismOverride ? customPrismOverride.bg : themeBgRGB[cfg.theme];
+    const themeCode = customPrismOverride
+      ? customPrismOverride.mode === 'light'
+        ? 1.0
+        : themeCodeMap[cfg.theme] === 1.0
+          ? 0.0
+          : themeCodeMap[cfg.theme]
+      : themeCodeMap[cfg.theme];
     gl.useProgram(glProgram);
     gl.uniform2f(glUniforms.res, prismCanvas.width, prismCanvas.height);
     gl.uniform1f(glUniforms.time, t);
     gl.uniform3f(glUniforms.weights, lightState.wL, lightState.wR, lightState.wB);
     gl.uniform3f(glUniforms.bg, bg[0], bg[1], bg[2]);
-    gl.uniform1f(glUniforms.theme, themeCodeMap[cfg.theme]);
+    gl.uniform1f(glUniforms.theme, themeCode);
     gl.uniform1f(glUniforms.apo, cfg.prism === 'apo' ? 1.0 : 0.0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   } else if (ctx2d) {
     const w = prismCanvas.width;
     const h = prismCanvas.height;
-    const bgHex = cfg.theme === 'white' ? '#f7f8fa' : cfg.theme === 'deep-cyan' ? '#020a0f' : '#000000';
+    const isLightBg = customPrismOverride ? customPrismOverride.mode === 'light' : cfg.theme === 'white';
+    const bgHex = customPrismOverride
+      ? customPrismOverride.bgHex
+      : cfg.theme === 'white'
+        ? '#f7f8fa'
+        : cfg.theme === 'deep-cyan'
+          ? '#020305'
+          : cfg.theme === 'eclipse-red'
+            ? '#030202'
+            : '#000000';
     ctx2d.fillStyle = bgHex;
     ctx2d.fillRect(0, 0, w, h);
     const cx = w * 0.5;
@@ -404,7 +446,7 @@ function drawFrame(now: number) {
     ctx2d.lineTo(cx + 0.866 * r, cy + 0.5 * r);
     ctx2d.lineTo(cx - 0.866 * r, cy + 0.5 * r);
     ctx2d.closePath();
-    ctx2d.fillStyle = cfg.theme === 'white' ? '#ffffff' : bgHex;
+    ctx2d.fillStyle = isLightBg ? '#ffffff' : bgHex;
     ctx2d.fill();
   }
 }
@@ -504,14 +546,465 @@ const labCaVal = document.getElementById('lab-ca-val');
 const swatchGrid = document.getElementById('swatch-grid');
 const fontStackReadout = document.getElementById('font-stack-readout');
 const tokensExportCode = document.getElementById('tokens-export-code');
+const exportPanelTitle = document.getElementById('export-panel-title');
 const copyTokensBtn = document.getElementById('copy-tokens-btn');
 
+const customBadge = document.getElementById('custom-palette-badge');
+const customModeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-custom-mode]'));
+const customCanvasColor = document.getElementById('custom-canvas-color') as HTMLInputElement | null;
+const customCanvasHex = document.getElementById('custom-canvas-hex') as HTMLInputElement | null;
+const customAccentColor = document.getElementById('custom-accent-color') as HTMLInputElement | null;
+const customAccentHex = document.getElementById('custom-accent-hex') as HTMLInputElement | null;
+const customThemeSlug = document.getElementById('custom-theme-slug') as HTMLInputElement | null;
+const customStepSlider = document.getElementById('custom-step-slider') as HTMLInputElement | null;
+const customStepVal = document.getElementById('custom-step-val');
+const customSeedFromCurrentBtn = document.getElementById('custom-seed-from-current');
+const customResetBtn = document.getElementById('custom-palette-reset');
+
 let customCaIntensity: string | null = null;
+let customPaletteActive = false;
+let customDerivedTokens: Record<string, string> = {};
+let customState: { mode: 'dark' | 'light'; canvas: string; accent: string; step: number; slug: string } = {
+  mode: 'dark',
+  canvas: '#030202',
+  accent: '#fb7185',
+  step: 1.0,
+  slug: 'custom',
+};
+
+type RGB = [number, number, number];
+
+function clampByte(n: number): number {
+  return Math.max(0, Math.min(255, Math.round(n)));
+}
+
+function parseHexColor(raw: string): RGB | null {
+  const s = raw.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(s)) {
+    return [
+      Number.parseInt(s[0]! + s[0]!, 16),
+      Number.parseInt(s[1]! + s[1]!, 16),
+      Number.parseInt(s[2]! + s[2]!, 16),
+    ];
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(s)) {
+    return [
+      Number.parseInt(s.slice(0, 2), 16),
+      Number.parseInt(s.slice(2, 4), 16),
+      Number.parseInt(s.slice(4, 6), 16),
+    ];
+  }
+  const rgbMatch = raw.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (rgbMatch) {
+    return [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
+  }
+  return null;
+}
+
+function rgbToHex([r, g, b]: RGB): string {
+  return (
+    '#' +
+    [r, g, b]
+      .map((c) => clampByte(c).toString(16).padStart(2, '0'))
+      .join('')
+  );
+}
+
+function rgbaStr([r, g, b]: RGB, alpha: number): string {
+  return `rgba(${clampByte(r)}, ${clampByte(g)}, ${clampByte(b)}, ${Number(alpha.toFixed(3))})`;
+}
+
+function mixRgb(a: RGB, b: RGB, t: number): RGB {
+  const w = Math.max(0, Math.min(1, t));
+  return [
+    clampByte(a[0] + (b[0] - a[0]) * w),
+    clampByte(a[1] + (b[1] - a[1]) * w),
+    clampByte(a[2] + (b[2] - a[2]) * w),
+  ];
+}
+
+function rgbToHsl([r, g, b]: RGB): [number, number, number] {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) / 6;
+  else if (max === gn) h = ((bn - rn) / d + 2) / 6;
+  else h = ((rn - gn) / d + 4) / 6;
+  return [h * 360, s, l];
+}
+
+function hslToRgb(h: number, s: number, l: number): RGB {
+  const hn = (((h % 360) + 360) % 360) / 360;
+  const sn = Math.max(0, Math.min(1, s));
+  const ln = Math.max(0, Math.min(1, l));
+  if (sn === 0) {
+    const v = clampByte(ln * 255);
+    return [v, v, v];
+  }
+  const q = ln < 0.5 ? ln * (1 + sn) : ln + sn - ln * sn;
+  const p = 2 * ln - q;
+  const hue2rgb = (t: number) => {
+    let tn = t;
+    if (tn < 0) tn += 1;
+    if (tn > 1) tn -= 1;
+    if (tn < 1 / 6) return p + (q - p) * 6 * tn;
+    if (tn < 1 / 2) return q;
+    if (tn < 2 / 3) return p + (q - p) * (2 / 3 - tn) * 6;
+    return p;
+  };
+  return [
+    clampByte(hue2rgb(hn + 1 / 3) * 255),
+    clampByte(hue2rgb(hn) * 255),
+    clampByte(hue2rgb(hn - 1 / 3) * 255),
+  ];
+}
+
+function relativeLuminance([r, g, b]: RGB): number {
+  const lin = [r, g, b].map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * lin[0]! + 0.7152 * lin[1]! + 0.0722 * lin[2]!;
+}
+
+function contrastRatio(a: RGB, b: RGB): number {
+  const l1 = relativeLuminance(a);
+  const l2 = relativeLuminance(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+/**
+ * Guarantees WCAG 2.1 contrast ratio >= targetRatio against `bg` by moving candidate
+ * smoothly toward white (dark mode) or deep ink (light mode).
+ */
+function ensureContrast(candidate: RGB, bg: RGB, targetRatio: number, mode: 'dark' | 'light'): RGB {
+  if (contrastRatio(candidate, bg) >= targetRatio) return candidate;
+  const extreme: RGB = mode === 'dark' ? [255, 255, 255] : [6, 9, 15];
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 16; i += 1) {
+    const mid = (lo + hi) * 0.5;
+    if (contrastRatio(mixRgb(candidate, extreme, mid), bg) >= targetRatio) {
+      hi = mid;
+    } else {
+      lo = mid;
+    }
+  }
+  return mixRgb(candidate, extreme, hi);
+}
+
+function deriveCustomTokens(seed: typeof customState): Record<string, string> {
+  const canvasRgb = parseHexColor(seed.canvas) ?? (seed.mode === 'light' ? [247, 248, 250] : [8, 3, 5]);
+  const accentRgb = parseHexColor(seed.accent) ?? [50, 145, 255];
+  const [ch, cs, cl] = rgbToHsl(canvasRgb);
+  const [ah, as] = rgbToHsl(accentRgb);
+  const isDark = seed.mode === 'dark';
+  const step = Math.max(0.65, Math.min(1.55, seed.step));
+
+  let s1: RGB;
+  let s2: RGB;
+  let s3: RGB;
+  if (isDark) {
+    const tintSat = Math.min(cs * 0.72, 0.42);
+    const liftTarget = hslToRgb(ch, tintSat, 0.94);
+    const baseFloor = Math.max(cl, 0.02);
+    s1 = mixRgb(canvasRgb, liftTarget, Math.min(0.14, (0.045 + baseFloor * 0.15) * step));
+    s2 = mixRgb(canvasRgb, liftTarget, Math.min(0.24, (0.095 + baseFloor * 0.25) * step));
+    s3 = mixRgb(canvasRgb, liftTarget, Math.min(0.34, (0.15 + baseFloor * 0.35) * step));
+  } else {
+    const coolInk = hslToRgb(ch, Math.min(cs * 0.55 + 0.12, 0.35), 0.16);
+    if (cl >= 0.88) {
+      s1 = mixRgb(canvasRgb, coolInk, Math.min(0.12, 0.048 * step));
+      s2 = [255, 255, 255];
+      s3 = mixRgb(canvasRgb, coolInk, Math.min(0.18, 0.092 * step));
+    } else {
+      s1 = mixRgb(canvasRgb, [255, 255, 255], Math.min(0.65, 0.32 * step));
+      s2 = mixRgb(canvasRgb, [255, 255, 255], Math.min(0.92, 0.62 * step));
+      s3 = mixRgb(canvasRgb, coolInk, Math.min(0.16, 0.08 * step));
+    }
+  }
+
+  const surfaces: RGB[] = [canvasRgb, s1, s2, s3];
+  const worstSurface = surfaces.reduce((worst, candidate) => {
+    const lumC = relativeLuminance(candidate);
+    const lumW = relativeLuminance(worst);
+    return isDark ? (lumC > lumW ? candidate : worst) : (lumC < lumW ? candidate : worst);
+  }, s2);
+
+  const inkSat = isDark ? Math.min(cs * 0.16, 0.08) : Math.min(cs * 0.14 + 0.04, 0.10);
+  const inkHue = cs > 0.04 ? ch : 220;
+  const textPrimary = ensureContrast(
+    hslToRgb(inkHue, inkSat * 0.6, isDark ? 0.96 : 0.07),
+    worstSurface,
+    12.5,
+    seed.mode
+  );
+  const textSecondary = ensureContrast(
+    hslToRgb(inkHue, inkSat * 0.8, isDark ? 0.78 : 0.25),
+    worstSurface,
+    7.6,
+    seed.mode
+  );
+  const textMuted = ensureContrast(
+    hslToRgb(inkHue, inkSat, isDark ? 0.62 : 0.36),
+    worstSurface,
+    5.3,
+    seed.mode
+  );
+  const textSubtle = ensureContrast(
+    hslToRgb(inkHue, inkSat, isDark ? 0.54 : 0.41),
+    worstSurface,
+    4.65,
+    seed.mode
+  );
+
+  const accentBgAlpha = isDark ? 0.16 : 0.12;
+  const compositedAccentBg = mixRgb(worstSurface, accentRgb, accentBgAlpha);
+  const accentFg = ensureContrast(accentRgb, compositedAccentBg, 4.7, seed.mode);
+  const accentBg = rgbaStr(accentRgb, accentBgAlpha);
+
+  const statusInfo = ensureContrast(isDark ? [56, 189, 248] : [0, 96, 223], worstSurface, 4.7, seed.mode);
+  const statusSuccess = ensureContrast(isDark ? [52, 211, 153] : [4, 108, 78], worstSurface, 4.7, seed.mode);
+  const statusWarning = ensureContrast(isDark ? [251, 191, 36] : [154, 68, 6], worstSurface, 4.7, seed.mode);
+  const statusDanger = ensureContrast(isDark ? [251, 113, 133] : [190, 18, 60], worstSurface, 4.7, seed.mode);
+
+  const btnPrimaryBg = isDark ? textPrimary : hslToRgb(inkHue, inkSat * 0.5, 0.06);
+  const btnPrimaryFg = isDark ? canvasRgb : [255, 255, 255] as RGB;
+  const btnPrimaryHover = isDark ? mixRgb(btnPrimaryBg, s2, 0.18) : mixRgb(btnPrimaryBg, [255, 255, 255], 0.18);
+  const btnTonalBg = isDark ? mixRgb(s1, s2, 0.45) : s1;
+  const btnTonalHover = s3;
+  const segTrack = isDark ? s2 : s3;
+  const segBg = isDark ? mixRgb(s2, s3, 0.85) : [255, 255, 255] as RGB;
+
+  const toastGlassRgb = isDark ? mixRgb(s3, [255, 255, 255], 0.08) : ([255, 255, 255] as RGB);
+  const glassTopRgb = isDark ? mixRgb(s3, [255, 255, 255], 0.10) : ([255, 255, 255] as RGB);
+  const glassMidRgb = isDark ? s2 : mixRgb([255, 255, 255], s1, 0.35);
+  const glassBotRgb = isDark ? s1 : s1;
+  const navTopRgb = isDark ? s2 : ([255, 255, 255] as RGB);
+  const prismC1 = hslToRgb(ah, Math.min(as + 0.12, 0.95), isDark ? 0.66 : 0.46);
+  const prismC2 = hslToRgb(ah + 36, Math.min(as + 0.08, 0.92), isDark ? 0.72 : 0.50);
+  const prismC3 = hslToRgb(ah + 145, Math.min(as + 0.06, 0.88), isDark ? 0.64 : 0.46);
+  const prismC4 = hslToRgb(ah - 38, Math.min(as + 0.1, 0.92), isDark ? 0.65 : 0.48);
+  const prismC5 = hslToRgb(ah + 210, Math.min(as + 0.05, 0.84), isDark ? 0.66 : 0.44);
+  const caIntensityVal = customCaIntensity !== null
+    ? Number.parseFloat(customCaIntensity).toFixed(2)
+    : (isDark ? '0.90' : '0.96');
+
+  return {
+    '--opt-canvas': rgbToHex(canvasRgb),
+    '--opt-surface-1': rgbToHex(s1),
+    '--opt-surface-2': rgbToHex(s2),
+    '--opt-surface-3': rgbToHex(s3),
+    '--opt-surface-hover': isDark ? rgbaStr(textPrimary, 0.07) : rgbaStr(textPrimary, 0.055),
+    '--opt-text-primary': rgbToHex(textPrimary),
+    '--opt-text-secondary': rgbToHex(textSecondary),
+    '--opt-text-muted': rgbToHex(textMuted),
+    '--opt-text-subtle': rgbToHex(textSubtle),
+    '--opt-divider': isDark ? rgbaStr(textPrimary, 0.095) : rgbaStr(textPrimary, 0.09),
+    '--opt-focus-outline': rgbaStr(accentFg, 0.82),
+    '--opt-accent-bg': accentBg,
+    '--opt-accent-fg': rgbToHex(accentFg),
+    '--opt-status-info': rgbToHex(statusInfo),
+    '--opt-status-success': rgbToHex(statusSuccess),
+    '--opt-status-warning': rgbToHex(statusWarning),
+    '--opt-status-danger': rgbToHex(statusDanger),
+    '--opt-btn-primary-bg': rgbToHex(btnPrimaryBg),
+    '--opt-btn-primary-fg': rgbToHex(btnPrimaryFg),
+    '--opt-btn-primary-hover': rgbToHex(btnPrimaryHover),
+    '--opt-btn-tonal-bg': rgbToHex(btnTonalBg),
+    '--opt-btn-tonal-hover': rgbToHex(btnTonalHover),
+    '--opt-seg-track': rgbToHex(segTrack),
+    '--opt-seg-bg': rgbToHex(segBg),
+    '--opt-seg-shadow': isDark ? '0 1px 2px rgba(0, 0, 0, 0.50)' : '0 1px 2px rgba(15, 23, 42, 0.08)',
+    '--opt-switch-track': rgbToHex(s3),
+    '--opt-switch-thumb': rgbToHex(isDark ? textMuted : ([255, 255, 255] as RGB)),
+    '--opt-switch-on-bg': rgbToHex(btnPrimaryBg),
+    '--opt-switch-on-thumb': rgbToHex(btnPrimaryFg),
+    '--opt-slider-track': isDark ? rgbaStr(textPrimary, 0.22) : rgbaStr(textPrimary, 0.16),
+    '--opt-slider-ring': rgbaStr(accentFg, 0.28),
+    '--opt-nav-bg': `linear-gradient(180deg, ${rgbaStr(navTopRgb, isDark ? 0.52 : 0.68)} 0%, ${rgbaStr(canvasRgb, isDark ? 0.16 : 0.24)} 72%, ${rgbaStr(canvasRgb, 0)} 100%)`,
+    '--opt-glass-bg': `linear-gradient(155deg, ${rgbaStr(glassTopRgb, isDark ? 0.58 : 0.72)} 0%, ${rgbaStr(glassMidRgb, isDark ? 0.48 : 0.58)} 58%, ${rgbaStr(glassBotRgb, isDark ? 0.64 : 0.68)} 100%)`,
+    '--opt-glass-rim': isDark
+      ? `linear-gradient(155deg, ${rgbaStr(textPrimary, 0.18)} 0%, ${rgbaStr(accentFg, 0.07)} 40%, ${rgbaStr(textPrimary, 0.015)} 100%)`
+      : `linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, ${rgbaStr(textPrimary, 0.085)} 44%, ${rgbaStr(textPrimary, 0.03)} 100%)`,
+    '--opt-glass-shadow': isDark
+      ? '0 22px 50px -14px rgba(0, 0, 0, 0.88), 0 6px 18px -4px rgba(0, 0, 0, 0.58)'
+      : '0 18px 42px -12px rgba(15, 23, 42, 0.15), 0 4px 12px -4px rgba(15, 23, 42, 0.07)',
+    '--opt-glass-filter': isDark ? 'blur(22px) saturate(185%) brightness(1.06)' : 'blur(22px) saturate(175%)',
+    '--opt-glass-filter-refract': isDark
+      ? 'url(#optical-refract) blur(10px) saturate(185%) brightness(1.06)'
+      : 'url(#optical-refract) blur(10px) saturate(175%)',
+    '--opt-toast-bg': rgbaStr(toastGlassRgb, isDark ? 0.40 : 0.50),
+    '--opt-toast-filter': isDark
+      ? 'blur(22px) saturate(210%) brightness(1.12)'
+      : 'blur(22px) saturate(205%) brightness(1)',
+    '--opt-toast-shadow': isDark
+      ? '0 10px 28px -10px rgba(0, 0, 0, 0.60)'
+      : '0 8px 24px -8px rgba(15, 23, 42, 0.13), 0 1px 4px rgba(15, 23, 42, 0.06)',
+    '--opt-card-shadow': isDark
+      ? '0 28px 72px rgba(0, 0, 0, 0.90)'
+      : '0 24px 56px -16px rgba(15, 23, 42, 0.12)',
+    '--opt-dof-card-filter': isDark
+      ? 'blur(3px) brightness(0.45)'
+      : 'blur(2.6px) saturate(0.58) contrast(0.94)',
+    '--opt-dof-viewport-filter': isDark
+      ? 'blur(4px) brightness(0.42)'
+      : 'blur(4px) brightness(0.93) saturate(0.86)',
+    '--opt-dof-toast-1': isDark ? 'blur(1.2px) brightness(0.60)' : 'blur(1px) brightness(0.96)',
+    '--opt-dof-toast-2': isDark ? 'blur(2.2px) brightness(0.40)' : 'blur(2px) brightness(0.92)',
+    '--opt-pb-scrim-top': `linear-gradient(to bottom, ${rgbaStr(canvasRgb, 0.46)} 0%, transparent 100%)`,
+    '--opt-pb-scrim-bot': `linear-gradient(to top, ${rgbaStr(canvasRgb, 0.90)} 0%, transparent 100%)`,
+    '--opt-curtain-canvas': `linear-gradient(to bottom, transparent 0%, ${rgbaStr(canvasRgb, 0.88)} 68%, var(--opt-canvas) 100%)`,
+    '--opt-melt-surface-1': `linear-gradient(to bottom, transparent 0%, ${rgbaStr(s1, 0.94)} 65%, var(--opt-surface-1) 100%)`,
+    '--opt-melt-surface-2': `linear-gradient(to bottom, transparent 0%, ${rgbaStr(s2, 0.94)} 65%, var(--opt-surface-2) 100%)`,
+    '--opt-backdrop-scrim': isDark ? rgbaStr(canvasRgb, 0.62) : 'rgba(15, 23, 42, 0.24)',
+    '--opt-chart-stroke': rgbToHex(textPrimary),
+    '--opt-chart-fill-top': rgbaStr(accentFg, isDark ? 0.22 : 0.15),
+    '--opt-chart-grid': rgbaStr(textPrimary, 0.065),
+    '--opt-shimmer-glint': isDark ? rgbaStr(textPrimary, 0.085) : 'rgba(255, 255, 255, 0.72)',
+    '--opt-eclipse-halo': isDark
+      ? `radial-gradient(circle, ${rgbaStr(accentFg, 0.72)} 0%, ${rgbaStr(accentFg, 0.18)} 48%, transparent 74%)`
+      : `radial-gradient(circle, ${rgbaStr(textPrimary, 0.24)} 0%, ${rgbaStr(textPrimary, 0.08)} 50%, transparent 75%)`,
+    '--opt-eclipse-core': rgbToHex(isDark ? canvasRgb : ([255, 255, 255] as RGB)),
+    '--opt-prism-c1': rgbaStr(prismC1, 0.94),
+    '--opt-prism-c2': rgbaStr(prismC2, 0.88),
+    '--opt-prism-c3': rgbaStr(prismC3, 0.86),
+    '--opt-prism-c4': rgbaStr(prismC4, 0.88),
+    '--opt-prism-c5': rgbaStr(prismC5, 0.80),
+    '--opt-ca-cyan': rgbaStr(prismC1, 0.48),
+    '--opt-ca-red': rgbaStr(prismC4, 0.46),
+    '--opt-ca-intensity': caIntensityVal,
+    '--opt-ca-ambient-mult': isDark ? '0.46' : '0.50',
+    '--opt-apo-spot': isDark ? rgbaStr(textPrimary, 0.46) : rgbaStr(textPrimary, 0.34),
+    '--opt-apo-ambient': isDark ? rgbaStr(textPrimary, 0.20) : rgbaStr(textPrimary, 0.16),
+    '--opt-scroll-thumb': isDark ? rgbaStr(textPrimary, 0.24) : rgbaStr(textPrimary, 0.20),
+    '--opt-scroll-thumb-hover': isDark ? rgbaStr(textPrimary, 0.46) : rgbaStr(textPrimary, 0.38),
+  };
+}
+
+function updateWcagReadout() {
+  const styles = getComputedStyle(document.documentElement);
+  const bgTokens = ['--opt-canvas', '--opt-surface-1', '--opt-surface-2', '--opt-surface-3'];
+  const bgRgbs = bgTokens
+    .map((tok) => parseHexColor(styles.getPropertyValue(tok).trim()))
+    .filter((rgb): rgb is RGB => rgb !== null);
+  if (bgRgbs.length === 0) return;
+  const tiers: Array<['primary' | 'secondary' | 'muted' | 'subtle', string]> = [
+    ['primary', '--opt-text-primary'],
+    ['secondary', '--opt-text-secondary'],
+    ['muted', '--opt-text-muted'],
+    ['subtle', '--opt-text-subtle'],
+  ];
+  tiers.forEach(([tier, token]) => {
+    const el = document.querySelector<HTMLElement>(`[data-wcag-tier="${tier}"]`);
+    const fgRgb = parseHexColor(styles.getPropertyValue(token).trim());
+    if (!el || !fgRgb) return;
+    const ratio = Math.min(...bgRgbs.map((bg) => contrastRatio(fgRgb, bg)));
+    const grade = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : 'LOW';
+    el.textContent = `${ratio.toFixed(1)}:1 ${grade}`;
+    el.className = `text-[11px] font-mono optical-tabular ${
+      ratio >= 4.5 ? 'text-status-success' : 'text-status-warning'
+    }`;
+  });
+}
+
+function syncCustomInputsFromState() {
+  customModeButtons.forEach((btn) => {
+    btn.setAttribute('aria-selected', String(btn.dataset.customMode === customState.mode));
+  });
+  if (customCanvasColor) customCanvasColor.value = customState.canvas;
+  if (customCanvasHex) customCanvasHex.value = customState.canvas.toUpperCase();
+  if (customAccentColor) customAccentColor.value = customState.accent;
+  if (customAccentHex) customAccentHex.value = customState.accent.toUpperCase();
+  if (customStepSlider) {
+    customStepSlider.value = customState.step.toFixed(2);
+    syncOpticalSlider(customStepSlider);
+  }
+  if (customStepVal) customStepVal.textContent = `${customState.step.toFixed(2)}×`;
+  if (customThemeSlug) customThemeSlug.value = customState.slug;
+}
+
+function seedEditorFromCurrentPreset() {
+  const cfg = getOpticalConfig();
+  const styles = getComputedStyle(document.documentElement);
+  const canvasRgb = parseHexColor(styles.getPropertyValue('--opt-canvas').trim());
+  const accentRgb = parseHexColor(styles.getPropertyValue('--opt-accent-fg').trim());
+  customState = {
+    mode: THEME_META[cfg.theme].scheme === 'light' ? 'light' : 'dark',
+    canvas: canvasRgb ? rgbToHex(canvasRgb) : '#000000',
+    accent: accentRgb ? rgbToHex(accentRgb) : '#3291ff',
+    step: 1.0,
+    slug: customState.slug || 'custom',
+  };
+  syncCustomInputsFromState();
+}
+
+let customApplyRaf = 0;
+
+function cancelPendingCustomApply() {
+  if (customApplyRaf) {
+    cancelAnimationFrame(customApplyRaf);
+    customApplyRaf = 0;
+  }
+}
+
+function scheduleCustomApply() {
+  if (!customApplyRaf) {
+    customApplyRaf = requestAnimationFrame(() => {
+      customApplyRaf = 0;
+      applyCustomPalette();
+    });
+  }
+}
+
+function clearCustomPalette(reseedFromPreset = true) {
+  cancelPendingCustomApply();
+  Object.keys(customDerivedTokens).forEach((k) => {
+    document.documentElement.style.removeProperty(k);
+  });
+  document.documentElement.style.removeProperty('color-scheme');
+  customDerivedTokens = {};
+  customPaletteActive = false;
+  customPrismOverride = null;
+  customBadge?.classList.add('hidden');
+  if (exportPanelTitle) exportPanelTitle.textContent = 'LIVE COMPUTED TOKENS SNAPSHOT';
+  if (reseedFromPreset) seedEditorFromCurrentPreset();
+}
+
+function applyCustomPalette() {
+  const derived = deriveCustomTokens(customState);
+  Object.entries(derived).forEach(([k, v]) => {
+    document.documentElement.style.setProperty(k, v);
+  });
+  document.documentElement.style.colorScheme = customState.mode;
+  customDerivedTokens = derived;
+  customPaletteActive = true;
+  const rgb = parseHexColor(customState.canvas) ?? [8, 3, 5];
+  customPrismOverride = {
+    bg: [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255],
+    bgHex: customState.canvas,
+    mode: customState.mode,
+  };
+  customBadge?.classList.remove('hidden');
+  if (exportPanelTitle) {
+    const safeSlug = (customState.slug.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'custom').toLowerCase();
+    exportPanelTitle.textContent = `EXPORT READY · html[data-theme="${safeSlug}"]`;
+  }
+  syncLabUI();
+}
 
 const THEME_META: Record<OpticalTheme, { label: string; scheme: string }> = {
   oled: { label: 'OLED 纯黑', scheme: 'dark' },
   white: { label: '光学极白', scheme: 'light' },
   'deep-cyan': { label: '深邃青蓝', scheme: 'dark' },
+  'eclipse-red': { label: '日蚀绯红', scheme: 'dark' },
 };
 
 const SWATCH_TOKENS: Array<{
@@ -552,6 +1045,24 @@ const EXPORT_TOKEN_LIST = [
 
 function buildExportSnippet(): string {
   const cfg = getOpticalConfig();
+  if (customPaletteActive && Object.keys(customDerivedTokens).length > 0) {
+    const safeSlug = (customState.slug.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'custom').toLowerCase();
+    const tokensForExport: Record<string, string> = { ...customDerivedTokens };
+    if (customCaIntensity !== null) {
+      tokensForExport['--opt-ca-intensity'] = Number.parseFloat(customCaIntensity).toFixed(2);
+    }
+    const lines = Object.entries(tokensForExport).map(([k, v]) => `  ${k}: ${v};`);
+    return [
+      `/* Paste into src/core/optical-tokens.css inside @layer base.`,
+      `   Also register "${safeSlug}" in src/core/optical-engine.ts (VALID_THEMES / getOpticalInitScript)`,
+      `   and, if dark, in src/core/tailwind-theme.css (@custom-variant dark). */`,
+      `html[data-theme="${safeSlug}"] {`,
+      `  color-scheme: ${customState.mode};`,
+      ...lines,
+      `}`,
+    ].join('\n');
+  }
+
   const styles = getComputedStyle(document.documentElement);
   const lines = EXPORT_TOKEN_LIST.map((tok) => {
     const val = styles.getPropertyValue(tok).trim();
@@ -636,6 +1147,7 @@ function syncLabUI() {
     }`;
   }
 
+  if (labPrismBtn) labPrismBtn.setAttribute('aria-pressed', String(cfg.prism === 'apo'));
   if (labPrismText) labPrismText.textContent = `APO: ${cfg.prism === 'apo' ? 'ON' : 'OFF'}`;
   if (labPrismDot) {
     labPrismDot.className = `w-1.5 h-1.5 rounded-full shrink-0 ${
@@ -666,6 +1178,7 @@ function syncLabUI() {
   if (labCaSlider && labCaVal && customCaIntensity === null) {
     const numeric = Number.parseFloat(styles.getPropertyValue('--opt-ca-intensity').trim() || '0.86');
     labCaSlider.value = numeric.toFixed(2);
+    syncOpticalSlider(labCaSlider);
     labCaVal.textContent = numeric.toFixed(2);
   }
 
@@ -681,13 +1194,17 @@ function syncLabUI() {
     const stateCell = row.querySelector<HTMLElement>('[data-row-state]');
     if (stateCell) {
       stateCell.textContent = isCurrent ? 'ACTIVE' : THEME_META[rowTheme].scheme;
-      stateCell.className = `py-3 px-2 font-mono ${
+      stateCell.className = `py-3.5 px-3 font-mono text-right ${
         isCurrent ? 'text-status-success' : 'text-ink-subtle'
       }`;
     }
   });
 
   renderSwatches();
+  updateWcagReadout();
+  if (!customPaletteActive) {
+    seedEditorFromCurrentPreset();
+  }
   if (tokensExportCode) tokensExportCode.textContent = buildExportSnippet();
   exportScrollCtrl?.update();
   wakePrismLoop();
@@ -700,8 +1217,107 @@ initAllOpticalSegmentedControls();
 function applyLabTheme(theme: OpticalTheme) {
   customCaIntensity = null;
   document.documentElement.style.removeProperty('--opt-ca-intensity');
+  if (customPaletteActive) {
+    clearCustomPalette(false);
+  }
   setOpticalConfig({ theme });
 }
+
+/* --- Custom Palette Editor Handlers --- */
+customModeButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const nextMode = btn.dataset.customMode === 'light' ? 'light' : 'dark';
+    if (customState.mode !== nextMode) {
+      customState.mode = nextMode;
+      // Nudge canvas into appropriate luminance hemisphere when toggling dark/light if still extreme opposite
+      const rgb = parseHexColor(customState.canvas);
+      if (rgb) {
+        const lum = relativeLuminance(rgb);
+        if (nextMode === 'light' && lum < 0.25) customState.canvas = '#f7f8fa';
+        if (nextMode === 'dark' && lum > 0.55) customState.canvas = '#030202';
+      }
+      syncCustomInputsFromState();
+      applyCustomPalette();
+    }
+  });
+});
+
+customCanvasColor?.addEventListener('input', () => {
+  customState.canvas = customCanvasColor.value.toLowerCase();
+  if (customCanvasHex) customCanvasHex.value = customState.canvas.toUpperCase();
+  scheduleCustomApply();
+});
+
+customCanvasHex?.addEventListener('input', () => {
+  const val = customCanvasHex.value.trim();
+  const normalized = val.startsWith('#') ? val : `#${val}`;
+  if (/^#[0-9a-fA-F]{6}$/.test(normalized)) {
+    customState.canvas = normalized.toLowerCase();
+    if (customCanvasColor) customCanvasColor.value = customState.canvas;
+    scheduleCustomApply();
+  }
+});
+customCanvasHex?.addEventListener('blur', () => {
+  if (customCanvasHex) customCanvasHex.value = customState.canvas.toUpperCase();
+});
+
+customAccentColor?.addEventListener('input', () => {
+  customState.accent = customAccentColor.value.toLowerCase();
+  if (customAccentHex) customAccentHex.value = customState.accent.toUpperCase();
+  scheduleCustomApply();
+});
+
+customAccentHex?.addEventListener('input', () => {
+  const val = customAccentHex.value.trim();
+  const normalized = val.startsWith('#') ? val : `#${val}`;
+  if (/^#[0-9a-fA-F]{6}$/.test(normalized)) {
+    customState.accent = normalized.toLowerCase();
+    if (customAccentColor) customAccentColor.value = customState.accent;
+    scheduleCustomApply();
+  }
+});
+customAccentHex?.addEventListener('blur', () => {
+  if (customAccentHex) customAccentHex.value = customState.accent.toUpperCase();
+});
+
+customStepSlider?.addEventListener('input', () => {
+  const val = Number.parseFloat(customStepSlider.value);
+  if (Number.isFinite(val)) {
+    customState.step = val;
+    if (customStepVal) customStepVal.textContent = `${val.toFixed(2)}×`;
+    scheduleCustomApply();
+  }
+});
+
+customThemeSlug?.addEventListener('input', () => {
+  customState.slug = customThemeSlug.value;
+  if (customPaletteActive) {
+    const safeSlug = (customState.slug.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'custom').toLowerCase();
+    if (exportPanelTitle) exportPanelTitle.textContent = `EXPORT READY · html[data-theme="${safeSlug}"]`;
+    if (tokensExportCode) tokensExportCode.textContent = buildExportSnippet();
+    exportScrollCtrl?.update();
+  }
+});
+
+customSeedFromCurrentBtn?.addEventListener('click', () => {
+  clearCustomPalette(true);
+  syncLabUI();
+  toasts?.push({
+    type: 'info',
+    title: '已载入当前预设种子色',
+    description: `${THEME_META[getOpticalConfig().theme].label} · 可直接微调底色与强调色`,
+  });
+});
+
+customResetBtn?.addEventListener('click', () => {
+  clearCustomPalette(true);
+  syncLabUI();
+  toasts?.push({
+    type: 'success',
+    title: '已恢复官方预设主题',
+    description: `当前生效：${THEME_META[getOpticalConfig().theme].label}`,
+  });
+});
 
 themeButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -747,12 +1363,19 @@ labReducedSwitch?.addEventListener('click', () => {
   setOpticalConfig({ reduced: !getOpticalConfig().reduced });
 });
 
+let labCaExportRaf = 0;
 labCaSlider?.addEventListener('input', () => {
-  const val = Number.parseFloat(labCaSlider.value).toFixed(2);
-  customCaIntensity = val;
-  document.documentElement.style.setProperty('--opt-ca-intensity', val);
-  if (labCaVal) labCaVal.textContent = val;
-  if (tokensExportCode) tokensExportCode.textContent = buildExportSnippet();
+  const numeric = Number.parseFloat(labCaSlider.value);
+  if (!Number.isFinite(numeric)) return;
+  customCaIntensity = numeric.toFixed(4);
+  document.documentElement.style.setProperty('--opt-ca-intensity', customCaIntensity);
+  if (labCaVal) labCaVal.textContent = numeric.toFixed(2);
+  if (tokensExportCode && !labCaExportRaf) {
+    labCaExportRaf = requestAnimationFrame(() => {
+      labCaExportRaf = 0;
+      if (tokensExportCode) tokensExportCode.textContent = buildExportSnippet();
+    });
+  }
 });
 
 /* --- Foundation Elements Interactive Handlers --- */

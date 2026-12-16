@@ -17,6 +17,8 @@ export const opticalTailwindV3Preset = {
     [
       '&:where([data-theme="oled"], [data-theme="oled"] *)',
       '&:where([data-theme="deep-cyan"], [data-theme="deep-cyan"] *)',
+      '&:where([data-theme="eclipse-red"], [data-theme="eclipse-red"] *)',
+      '&:where(:root:not([data-theme]), :root:not([data-theme]) *)',
     ],
   ],
   theme: {
@@ -48,6 +50,12 @@ export const opticalTailwindV3Preset = {
           warning: 'var(--opt-status-warning)',
           danger: 'var(--opt-status-danger)',
         },
+      },
+      borderRadius: {
+        'opt-sm': 'var(--opt-radius-sm)',
+        'opt-md': 'var(--opt-radius-md)',
+        'opt-lg': 'var(--opt-radius-lg)',
+        'opt-xl': 'var(--opt-radius-xl)',
       },
       zIndex: {
         'opt-curtain': 'var(--opt-z-curtain)',

@@ -10,7 +10,7 @@
  */
 
 /* Align Tailwind's `dark:` variant with Optical's multi-theme data attribute */
-@custom-variant dark (&:where([data-theme="oled"], [data-theme="oled"] *, [data-theme="deep-cyan"], [data-theme="deep-cyan"] *, :root:not([data-theme]), :root:not([data-theme]) *));
+@custom-variant dark (&:where([data-theme="oled"], [data-theme="oled"] *, [data-theme="deep-cyan"], [data-theme="deep-cyan"] *, [data-theme="eclipse-red"], [data-theme="eclipse-red"] *, :root:not([data-theme]), :root:not([data-theme]) *));
 
 @theme {
   /* --- Font Families --- */
