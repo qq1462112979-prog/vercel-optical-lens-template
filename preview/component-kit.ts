@@ -425,7 +425,8 @@ function closeDrawer(opts?: { keepBackdrop?: boolean }) {
 
 closeDrawerBtn?.addEventListener('click', () => closeDrawer());
 overlayBackdrop?.addEventListener('click', () => {
-  if (isCmdOpen) closeCmd();
+  if (isFrostedOpen) closeFrostedConfirm();
+  else if (isCmdOpen) closeCmd();
   else if (isDrawerOpen) closeDrawer();
 });
 document.getElementById('open-drawer-btn')?.addEventListener('click', (e) => {
@@ -884,6 +885,64 @@ function closeCmd(opts?: { keepBackdrop?: boolean }) {
   cmdLayer.inert = true;
 }
 
+const frostedLayer = document.getElementById('frosted-layer') as (HTMLElement & { inert?: boolean }) | null;
+const frostedDialog = document.getElementById('frosted-dialog') as (HTMLElement & { inert?: boolean }) | null;
+const frostedCancelBtn = document.getElementById('frosted-cancel-btn') as HTMLButtonElement | null;
+const frostedConfirmBtn = document.getElementById('frosted-confirm-btn') as HTMLButtonElement | null;
+let isFrostedOpen = false;
+
+function openFrostedConfirm(trigger?: HTMLElement) {
+  if (!frostedLayer || !frostedDialog) return;
+  const wasSwitchingOverlay = isDrawerOpen || isCmdOpen;
+  if (isDrawerOpen) closeDrawer({ keepBackdrop: true });
+  if (isCmdOpen) closeCmd({ keepBackdrop: true });
+  if (!wasSwitchingOverlay) {
+    lastTriggerEl = trigger ?? (document.activeElement as HTMLElement | null);
+  }
+  isFrostedOpen = true;
+  overlayBackdrop?.classList.add('optical-backdrop-frosted');
+  overlayBackdrop?.setAttribute('data-open', 'true');
+  frostedLayer.inert = false;
+  frostedDialog.inert = false;
+  frostedLayer.setAttribute('data-open', 'true');
+  frostedDialog.setAttribute('data-open', 'true');
+  frostedDialog.setAttribute('aria-hidden', 'false');
+  setViewportOverlayState(true);
+  frostedCancelBtn?.focus();
+}
+
+function closeFrostedConfirm(opts?: { keepBackdrop?: boolean }) {
+  if (!isFrostedOpen || !frostedLayer || !frostedDialog) return;
+  isFrostedOpen = false;
+  resetPrismSpotlight(frostedDialog);
+  frostedDialog.setAttribute('data-open', 'false');
+  frostedLayer.setAttribute('data-open', 'false');
+  if (!opts?.keepBackdrop) {
+    overlayBackdrop?.setAttribute('data-open', 'false');
+    overlayBackdrop?.classList.remove('optical-backdrop-frosted');
+    setViewportOverlayState(false);
+    lastTriggerEl?.focus();
+    lastTriggerEl = null;
+  }
+  blurIfInside(frostedLayer);
+  frostedDialog.setAttribute('aria-hidden', 'true');
+  frostedDialog.inert = true;
+  frostedLayer.inert = true;
+}
+
+document.getElementById('open-frosted-btn')?.addEventListener('click', (e) => {
+  openFrostedConfirm(e.currentTarget as HTMLElement);
+});
+frostedCancelBtn?.addEventListener('click', () => closeFrostedConfirm());
+frostedConfirmBtn?.addEventListener('click', () => {
+  closeFrostedConfirm();
+  toasts?.push({
+    type: 'warning',
+    title: '已执行强制覆盖',
+    description: '通知始终悬浮于最顶层（z-index: 90），不被弹层遮挡。',
+  });
+});
+
 document.getElementById('open-cmd-btn')?.addEventListener('click', (e) => openCmd(e.currentTarget as HTMLElement));
 document.getElementById('open-cmd-btn-2')?.addEventListener('click', (e) => openCmd(e.currentTarget as HTMLElement));
 closeCmdBtn?.addEventListener('click', () => closeCmd());
@@ -900,7 +959,8 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape') {
-    if (isCmdOpen) closeCmd();
+    if (isFrostedOpen) closeFrostedConfirm();
+    else if (isCmdOpen) closeCmd();
     else if (isDrawerOpen) closeDrawer();
     return;
   }

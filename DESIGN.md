@@ -106,9 +106,10 @@ Inspired by a total solar eclipse: pitch-dark obsidian surfaces with only a whis
   - Primary (`.optical-btn-primary`): High-contrast inverted ink (`#ffffff` on OLED, `#090b10` on White).
   - Tonal (`.optical-btn-tonal`): Subtle solid fill (`--opt-btn-tonal-bg`), lifts on hover.
   - Ghost (`.optical-btn-ghost`): Transparent default, `--opt-surface-hover` fill on hover.
-- **Data Tables (`.optical-table`) & Luminance-Step Focus Lists (`.optical-luma-list`)**:
+- **Data Tables (`.optical-table`) & Telemetry Focus Lists (`.optical-luma-list`)**:
   - Tables prefer borderless flush canvas layout bounded by hairline `border-t border-b border-divider`; never blur non-hovered rows (prevents gray smearing) — instead dim non-hovered cell opacity to `0.36` on fine-pointer hover.
-  - Dense selectable lists/queues (such as monitoring queues or selectable rows) use `.optical-luma-list` + `.optical-luma-item[data-selected="true/false"]` (left 2px focus indicator bar + `surface-2` elevation + luminance-step dimming `0.62` / hover `0.42` with zero text blur). Expandable card lists may pair `.optical-luma-cards[data-has-expanded="true"]` + `[data-focused="true/false"]`.
+  - Dense selectable lists/queues mirror the exact same flush hairline telemetry focus via `.optical-luma-list` + `.optical-luma-item[data-selected="true/false"]`: resting selected row receives hover focus (`--opt-surface-hover` + `opacity: 1`) while unselected rows dim to `opacity: 0.36`; hovering any unselected row keeps **both** the selected row and hovered row focused simultaneously (`--opt-surface-hover` + `opacity: 1`) while all remaining rows stay at `opacity: 0.36` (zero left bar, zero blur).
+  - **Single Focus Mechanism Rule**: Never stack multiple focus mechanisms inside the same view/list container (choose ONE of Prism spotlight `.optical-prism`, Telemetry luminance dimming `.optical-table`/`.optical-luma-list`, or DOF blur `.optical-dof-card` — never combine prism glow with luminance dimming on the same cards).
 - **Overlay Scrollbars (`.optical-scroll-root`)**: Zero-layout-shift floating 4px thumb that wakes on scroll/hover and pairs with same-color `.optical-melt-surface-1/2` bottom gradients.
 
 ---

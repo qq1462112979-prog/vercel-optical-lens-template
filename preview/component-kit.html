@@ -181,6 +181,7 @@
             <div class="flex flex-wrap gap-2 pt-1">
               <button type="button" id="open-drawer-btn" class="optical-btn-primary px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer">打开详情抽屉</button>
               <button type="button" id="open-cmd-btn-2" class="optical-btn-tonal px-3.5 py-1.5 rounded-full text-xs cursor-pointer">打开 ⌘K 面板</button>
+              <button type="button" id="open-frosted-btn" class="optical-btn-tonal px-3.5 py-1.5 rounded-full text-xs cursor-pointer">毛玻璃确认框</button>
             </div>
           </div>
         </div>
@@ -450,6 +451,49 @@
           <div class="optical-scrollbar" aria-hidden="true">
             <div class="optical-scrollbar-thumb"></div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 11 // Borderless Translucent Frosted Confirmation Dialog -->
+  <div id="frosted-layer" class="optical-dialog-layer" data-open="false" inert>
+    <div
+      id="frosted-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="frosted-dialog-title"
+      aria-hidden="true"
+      inert
+      data-open="false"
+      class="optical-dialog optical-liquid-glass optical-dialog-frosted optical-prism prism-hover w-full max-w-md rounded-2xl"
+    >
+      <div class="optical-dialog-surface p-5 space-y-4">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span class="optical-toast-dot shrink-0" data-type="warning" aria-hidden="true"></span>
+            <h2 id="frosted-dialog-title" class="text-sm font-semibold text-ink-primary optical-display-cjk">
+              工作区存在未提交冲突
+            </h2>
+          </div>
+          <p class="text-xs leading-relaxed text-ink-secondary">
+            目标文件在合入后发生了人工修改。默认已中止操作，确认覆盖前请核对受影响路径。
+          </p>
+        </div>
+
+        <div class="border-t border-b border-divider py-2.5 space-y-1.5">
+          <div class="text-[11px] font-medium text-ink-muted">
+            受影响文件（<span class="optical-tabular">2</span>）
+          </div>
+          <ul class="space-y-1 text-xs font-mono text-status-warning">
+            <li class="truncate">docs/API_SPEC.md（合入后已被人工修改）</li>
+            <li class="truncate">src/core/optical-tokens.css（工作区存在未提交改动）</li>
+          </ul>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="frosted-cancel-btn" class="optical-btn-tonal rounded-full px-3.5 py-1.5 text-xs font-medium min-w-[72px] whitespace-nowrap cursor-pointer">取消</button>
+          <button type="button" id="frosted-confirm-btn" class="optical-btn-primary rounded-full px-3.5 py-1.5 text-xs font-medium min-w-[88px] whitespace-nowrap cursor-pointer">强制覆盖</button>
         </div>
       </div>
     </div>
