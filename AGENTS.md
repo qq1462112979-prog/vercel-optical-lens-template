@@ -11,7 +11,7 @@
 - **样式与框架适配**：
   - Tailwind v4：`src/core/tailwind-theme.css`（映射 `bg-canvas` / `bg-surface-1..3` / `text-ink-*` / `border-divider`）。
   - Tailwind v3：`src/core/tailwind-v3-preset.ts`。
-  - React / Next.js：`src/react/`（`OpticalProvider`、`OpticalSegmentedControl`、`OpticalScrollArea`、`useOpticalConfig`、`usePrismSpotlight`）。
+  - React / Next.js：`src/react/`（`OpticalProvider`、`OpticalCollapse`、`OpticalSegmentedControl`、`OpticalScrollArea`、`useOpticalConfig`、`usePrismSpotlight`）。
 - **严禁直接编辑编译产物或备份目录**：不要修改 `dist/`、`dist-standalone/`、`.tmp-standalone-*/`、`milestone/`；所有改动必须在 `src/` 或 `preview/` 中完成并重新构建。
 
 ---
@@ -29,7 +29,7 @@
 | 2–4 项互斥模式切换（主题/指标/预设） | `.optical-seg-group` + `.optical-seg-tab`（纯平无框滑动指示器） | 手写带外框/3D 投影的胶囊组 |
 | 多文件代码块 / 文档标签栏 | `.optical-file-tab`（扁平标签，无外层胶囊轨道） | 胶囊套胶囊（Pill-in-Pill） |
 | Hero 顶部版本或状态提示 | 简洁纯文字等宽眉标（Eyebrow），或融入遥测数据列 | 带底色的大胶囊里再套小胶囊公告条 |
-| 动态高度展开/筛选（代码块、表格） | `.optical-collapse` 外层 + `.optical-collapse-content` 内层测高过渡 | 写死巨大 `max-height` 或固定空白 `min-h` 留白 |
+| 动态高度展开 / 标签与筛选切换（卡片、表格、代码块、分组页签） | React 统一使用 `OpticalCollapse`（支持 `open` 展开收起与 `contentKey` 切换动态高度平滑过渡）；原生端使用 `.optical-collapse` 外层 + `.optical-collapse-content` 内层测高过渡 | 直接条件硬切换导致下方页面高度突变闪眼、写死巨大 `max-height` 或在展开途中改变内部宽度引发排版跳动 |
 | 悬浮通知 | `createToastStackController()`（`.optical-toast-item.optical-liquid-glass`，0px 外框 + 2px 语义微条） | 自写圆点外扩光晕、155° 拟物描边或重投影气泡 |
 | 精密数据表 | 无外框齐平画布布局 + 悬停仅将非当前行单元格降为 `opacity: 0.36` | 给非悬停行加 `filter: blur()`（浅色主题会发灰糊成一团） |
 | 抽屉 / 模态框打开 | 同步调用 `setViewportOverlayState(true)` 对 `#optical-viewport` 施加景深与原生 `inert` | 只盖半透明遮罩而不锁底层键盘焦点 |
@@ -38,8 +38,9 @@
 | 桌面端主容器宽度 | 默认 `max-w-7xl mx-auto px-4 sm:px-8`（移动端自适应） | 过窄的 `max-w-4xl` / `max-w-5xl` 浪费宽屏空间 |
 
 ### 2.3 零布局抖动（Zero-CLS）要求
+- **根视口滚动条预留槽位**：文档级滚动由 `optical-tokens.css` 统一在 `html` 上声明 `scrollbar-gutter: stable;`（仅作用于 `html`，禁止同时加在 `body` 上引发双倍留白），彻底杜绝展开卡片/折叠面板跨越 `100vh` 时滚动条突然出现导致的横向宽度骤变；固定高度的局部滚动容器优先使用 `OpticalScrollArea`（`.optical-scroll-root` 悬浮 4px 滚动条，0px 占位）。
 - 会动态切换文案的按钮（如 `APO: ON/OFF`、`Geist/Inter`、`开启/关闭`）必须锁定固定最小宽度（`min-w-[...]` + `whitespace-nowrap`）。
-- 动态出现的校验报错、状态提示或骨架屏切换区域，必须预留固定占位或使用 `.optical-collapse` 平滑测高过渡，严禁交互时挤动周围排版。
+- 动态出现的校验报错、状态提示、骨架屏，或左右切换标签/筛选器导致的内容高度变化（Dynamic Height Transition），必须使用 `OpticalCollapse`（`.optical-collapse` + `ResizeObserver` 测高过渡 + `0.55 → 1` 轻交叉淡入）平滑形变，严禁硬切引发突兀布局跳变；且展开/收起期间内层必须保持全宽稳定排版（`w-full`），严禁出现先过冲再回跳或内容跟随挤压重排。
 - `bindDelegatedPrismSpotlights()` 全局委托一次即可；分段器 `initOpticalSegmentedControl()` 已具备 `WeakMap` 幂等保护，禁止在普通点击回调里反复全量重初始化。
 
 ---

@@ -117,10 +117,11 @@ Inspired by a total solar eclipse: pitch-dark obsidian surfaces with only a whis
 - **DO** inject `getOpticalInitScript()` synchronously in `<head>` for SSR frameworks to prevent initial theme flicker.
 - **DO** pair Optical visual classes with headless accessible primitives (Radix UI, `cmdk`, `sonner`) for complex production dialogs, comboboxes, and toasts.
 - **DO** enforce **Zero-CLS (Zero Unintended Layout Shift)** on all stateful controls and data views:
+  - Keep `html { scrollbar-gutter: stable; }` (already built into `src/core/optical-tokens.css`, never duplicated on `body`) so classic OS scrollbars never squeeze horizontal page width when expanding disclosures or lists across `100vh`; use `OpticalScrollArea` (`.optical-scroll-root`) for internal fixed-height scroll panes.
   - Lock dynamic status buttons (`APO: ON/OFF`, `Copy/Copied`, `Model` cyclers, skeleton toggles) with explicit `min-w` + `whitespace-nowrap`.
   - Apply `.optical-tabular` (`font-variant-numeric: tabular-nums`) to all live counters, metrics, and chart readouts.
   - Reserve fixed slots (`min-h`) for inline validation errors, empty chip bars, and skeleton-to-content swaps so state toggles never push surrounding sections.
-  - For variable-height disclosures and borderless filterable tables (`table-fixed`), animate measured pixel `height` cleanly via `.optical-collapse` (`--opt-ease`, with an inner `overflow-x-auto` wrapper when horizontal scroll is needed) instead of leaving awkward empty gaps with oversized `min-h` or `max-height` hacks.
+  - For variable-height disclosures, tab/filter view switches, and borderless filterable tables (`table-fixed`), wrap the changing region in `OpticalCollapse` (`.optical-collapse` + `ResizeObserver` measured pixel `height` over `0.34s var(--opt-ease)` + `0.55 → 1` `.optical-collapse-content` cross-fade, keeping inner layout at full width `w-full` with zero mid-animation reflow) instead of hard-mounting/snapping or leaving awkward empty gaps with oversized `min-h` / `max-height` hacks.
 - **DON'T** apply `overflow-x: hidden` on `html`/`body` (use `overflow-x: clip` to preserve `position: sticky`).
 - **DON'T** leave `will-change: transform, filter` permanently on `#optical-viewport` (it consumes VRAM and breaks inner `position: fixed` elements).
 - **DON'T** load Tailwind Play CDN (`cdn.tailwindcss.com`) or blocking third-party font CDNs in production builds.
