@@ -35,6 +35,7 @@
 | 精密数据表 / 密集列表队列 | 齐平无框细分割线（`border-t border-b border-divider`）：数据表悬停行亮底、非悬停行 `opacity: 0.36`；可勾选/选中的密集列表使用 `.optical-luma-list` / `.optical-luma-item`（常态选中行套用悬停亮底聚焦、未选中行 `opacity: 0.36`；悬停非选中行时选中行与悬停行**同时聚焦**、其余行 `0.36`） | 给非焦点列表行加 `filter: blur()`、给选中行叠多层透明阶梯/左侧竖条，或**在同一视图容器内把流光棱镜与亮度梯度聚焦重复叠加**（三选一，严禁混用） |
 | 抽屉 / 模态框打开 | 同步调用 `setViewportOverlayState(true)` 对 `#optical-viewport` 与 `.optical-flat-nav` 施加景深与原生 `inert`（通知栈保持顶层可交互） | 只盖半透明遮罩而不锁底层键盘焦点，或把通知栈一起设为 `inert` 导致抽屉内报错不可见 |
 | 胶囊按钮交互（`.optical-btn-*`） | 仅靠实色悬停明度变化与按压缩放表达层级反馈 | 给小尺寸 `rounded-full` 按钮叠加 `.optical-prism`（聚光灯直径过大导致 360° 全亮、半圆端显细） |
+| 折叠卡片内嵌详情区与持久操作按钮（如应用/撤回） | 内嵌摘要/日志/Diff 灰框（`bg-surface-2`）仅承载内容；卡片级底部操作栏留在外层卡片原生底色（`bg-surface-1`）上；持久操作按钮优先保持原位锚定，若展开后需移至卡片右下角，须用单一 DOM 节点配合 `.optical-spatial-dock` 与 `OpticalCollapse` 同步 `0.34s var(--opt-ease)` 连续位移 | 把卡片底部操作按钮塞进内嵌 `bg-surface-2` 灰框内部，或在展开/收起时卸载顶部按钮并在底部瞬移重挂 |
 | 文本输入框聚焦（`input` / `textarea`） | 靠实色色阶抬升（`focus:bg-surface-2` / `focus-within:bg-surface-3`）+ `.optical-prism.prism-focus-within` 1px 流光表达聚焦 | 给文本输入框或其容器加 `focus-visible:outline` / `outline-offset-2`（文本输入框点击即触发 `:focus-visible`，会套出双层亮白外框） |
 | 桌面端主容器宽度 | 默认 `max-w-7xl mx-auto px-4 sm:px-8`（移动端自适应） | 过窄的 `max-w-4xl` / `max-w-5xl` 浪费宽屏空间 |
 
@@ -42,6 +43,7 @@
 - **根视口滚动条预留槽位**：文档级滚动由 `optical-tokens.css` 统一在 `html` 上声明 `scrollbar-gutter: stable;`（仅作用于 `html`，禁止同时加在 `body` 上引发双倍留白），彻底杜绝展开卡片/折叠面板跨越 `100vh` 时滚动条突然出现导致的横向宽度骤变；固定高度的局部滚动容器优先使用 `OpticalScrollArea`（`.optical-scroll-root` 悬浮 4px 滚动条，0px 占位）。
 - 会动态切换文案的按钮（如 `APO: ON/OFF`、`Geist/Inter`、`开启/关闭`）必须锁定固定最小宽度（`min-w-[...]` + `whitespace-nowrap`）。
 - 动态出现的校验报错、状态提示、骨架屏，或左右切换标签/视图模式导致的内容高度变化（Dynamic Height Transition），必须使用 `OpticalCollapse`（`.optical-collapse` + `ResizeObserver` 测高过渡 + `0.55 → 1` 轻交叉淡入或 `slide` 视图切入）平滑形变；展开/收起期间内层必须保持全宽稳定排版（`w-full`），且**外层容器禁止对 `<OpticalCollapse>` 施加 `space-y-*` / `gap-*`**（间距必须写在内部 `pt-*` 中随高度归零），严禁出现展开无动画、过冲回跳或折叠末尾残余空行跳变。
+- **0 意外跳变 + 空间连续性 + 动效预算（Spatial Continuity & Motion Budget）**：所有空间/几何变化（展开收起、位置转移、视图/标签切换、抽屉弹窗）必须连续可中断过渡（`180ms–340ms var(--opt-ease)`），持久按钮遵循「静态锚点优先 → `.optical-spatial-dock` 共享位移次之 → 严禁瞬移」；同时对高频微交互（输入、悬停、即时开关、高频列表点击）保持极速跟手（`≤120ms` 或瞬时），不为“全动画”牺牲响应速度，且全量遵守 `prefers-reduced-motion`。
 - `bindDelegatedPrismSpotlights()` 全局委托一次即可；分段器 `initOpticalSegmentedControl()` 已具备 `WeakMap` 幂等保护，禁止在普通点击回调里反复全量重初始化。
 
 ---
