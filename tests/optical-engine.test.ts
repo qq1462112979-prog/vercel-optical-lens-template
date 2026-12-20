@@ -101,8 +101,9 @@ describe('Optical Lens Runtime Engine v3.0', () => {
     expect(vp.style.getPropertyValue('--opt-vp-origin-y')).toContain('50vh');
     expect(nav.getAttribute('aria-hidden')).toBe('true');
     expect(nav.inert).toBe(true);
-    expect(toastStack.getAttribute('aria-hidden')).toBe('true');
-    expect(toastStack.inert).toBe(true);
+    // Toasts stay on the topmost layer above drawers/dialogs and remain interactive
+    expect(toastStack.getAttribute('aria-hidden')).toBeNull();
+    expect(toastStack.inert).toBe(false);
 
     setViewportOverlayState(false);
     expect(document.documentElement.getAttribute('data-overlay-open')).toBeNull();
@@ -187,6 +188,8 @@ describe('Optical Lens Runtime Engine v3.0', () => {
     ctrl.push({ type: 'error', title: 'Second' });
     expect(stack.querySelector(`[data-toast-id="${id1}"]`)).toBe(firstSlot);
     expect(firstSlot?.getAttribute('data-index')).toBe('1');
+    // Dynamic expanded offset must be computed from measured/fallback height + uniform gap
+    expect((firstSlot as HTMLElement | null)?.style.getPropertyValue('--toast-expanded-y')).toBe('-60px');
 
     ctrl.destroy();
     expect(stack.children.length).toBe(0);

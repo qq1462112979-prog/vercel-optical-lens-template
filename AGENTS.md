@@ -29,10 +29,11 @@
 | 2–4 项互斥模式切换（主题/指标/预设） | `.optical-seg-group` + `.optical-seg-tab`（纯平无框滑动指示器） | 手写带外框/3D 投影的胶囊组 |
 | 多文件代码块 / 文档标签栏 | `.optical-file-tab`（扁平标签，无外层胶囊轨道） | 胶囊套胶囊（Pill-in-Pill） |
 | Hero 顶部版本或状态提示 | 简洁纯文字等宽眉标（Eyebrow），或融入遥测数据列 | 带底色的大胶囊里再套小胶囊公告条 |
-| 动态高度展开 / 标签与筛选切换（卡片、表格、代码块、分组页签） | React 统一使用 `OpticalCollapse`（支持 `open` 展开收起与 `contentKey` 切换动态高度平滑过渡）；原生端使用 `.optical-collapse` 外层 + `.optical-collapse-content` 内层测高过渡 | 直接条件硬切换导致下方页面高度突变闪眼、写死巨大 `max-height` 或在展开途中改变内部宽度引发排版跳动 |
-| 悬浮通知 | `createToastStackController()`（`.optical-toast-item.optical-liquid-glass`，0px 外框 + 2px 语义微条） | 自写圆点外扩光晕、155° 拟物描边或重投影气泡 |
-| 精密数据表 | 无外框齐平画布布局 + 悬停仅将非当前行单元格降为 `opacity: 0.36` | 给非悬停行加 `filter: blur()`（浅色主题会发灰糊成一团） |
-| 抽屉 / 模态框打开 | 同步调用 `setViewportOverlayState(true)` 对 `#optical-viewport` 施加景深与原生 `inert` | 只盖半透明遮罩而不锁底层键盘焦点 |
+| 动态高度展开 / 标签与视图切换（卡片、表格、代码块、页面模式） | React 统一使用 `OpticalCollapse`（支持 `open` 展开收起、`contentKey` 动态高度过渡及 `slide` 视图切入）；**间距必须写在折叠子元素内部 `pt-*`**，外层父容器禁止对折叠块施加 `space-y`/`gap` | 直接条件硬切换导致页面突变、外层 `space-y`/`gap` 导致折叠末帧残余空行跳变、或在 JSX 硬写 `data-animate="false"` 导致重渲染打断动画 |
+| 悬浮通知 | `createToastStackController()`（`.optical-toast-item.optical-liquid-glass`，0px 外框 + 2px 语义微条，固定置于最顶层 `--opt-z-toast: 90` 之上且由 `ResizeObserver` 按真实卡片高度动态等距排列） | 将通知层级压在抽屉/弹窗之下、写死槽位固定 `64px` 高度导致单行通知间距过大、或自写圆点外扩光晕 |
+| 居中确认弹窗 | 阻断式高危确认采用 `.optical-dialog.optical-liquid-glass.optical-dialog-frosted` + `.optical-backdrop-frosted`（0px 无框通透毛玻璃 + 左侧 2px 语义竖条 + 细分割线列表） | 在毛玻璃弹窗内嵌套不透明 `bg-surface-2` 实色盒子或过度压黑遮罩导致丧失毛玻璃通透感 |
+| 精密数据表 / 密集列表队列 | 数据表无外框 + 非悬停行 `opacity: 0.36`；可勾选/选中的密集列表或监控队列使用 `.optical-luma-list` / `.optical-luma-item` 亮度阶梯聚焦（2px 左侧焦点条 + `surface-2` 抬升 + 非焦点行 `0.62`/`0.42` 降亮） | 给非焦点列表行加 `filter: blur()`（文字糊成一团难以扫读，浅色主题发灰） |
+| 抽屉 / 模态框打开 | 同步调用 `setViewportOverlayState(true)` 对 `#optical-viewport` 与 `.optical-flat-nav` 施加景深与原生 `inert`（通知栈保持顶层可交互） | 只盖半透明遮罩而不锁底层键盘焦点，或把通知栈一起设为 `inert` 导致抽屉内报错不可见 |
 | 胶囊按钮交互（`.optical-btn-*`） | 仅靠实色悬停明度变化与按压缩放表达层级反馈 | 给小尺寸 `rounded-full` 按钮叠加 `.optical-prism`（聚光灯直径过大导致 360° 全亮、半圆端显细） |
 | 文本输入框聚焦（`input` / `textarea`） | 靠实色色阶抬升（`focus:bg-surface-2` / `focus-within:bg-surface-3`）+ `.optical-prism.prism-focus-within` 1px 流光表达聚焦 | 给文本输入框或其容器加 `focus-visible:outline` / `outline-offset-2`（文本输入框点击即触发 `:focus-visible`，会套出双层亮白外框） |
 | 桌面端主容器宽度 | 默认 `max-w-7xl mx-auto px-4 sm:px-8`（移动端自适应） | 过窄的 `max-w-4xl` / `max-w-5xl` 浪费宽屏空间 |
@@ -40,7 +41,7 @@
 ### 2.3 零布局抖动（Zero-CLS）要求
 - **根视口滚动条预留槽位**：文档级滚动由 `optical-tokens.css` 统一在 `html` 上声明 `scrollbar-gutter: stable;`（仅作用于 `html`，禁止同时加在 `body` 上引发双倍留白），彻底杜绝展开卡片/折叠面板跨越 `100vh` 时滚动条突然出现导致的横向宽度骤变；固定高度的局部滚动容器优先使用 `OpticalScrollArea`（`.optical-scroll-root` 悬浮 4px 滚动条，0px 占位）。
 - 会动态切换文案的按钮（如 `APO: ON/OFF`、`Geist/Inter`、`开启/关闭`）必须锁定固定最小宽度（`min-w-[...]` + `whitespace-nowrap`）。
-- 动态出现的校验报错、状态提示、骨架屏，或左右切换标签/筛选器导致的内容高度变化（Dynamic Height Transition），必须使用 `OpticalCollapse`（`.optical-collapse` + `ResizeObserver` 测高过渡 + `0.55 → 1` 轻交叉淡入）平滑形变，严禁硬切引发突兀布局跳变；且展开/收起期间内层必须保持全宽稳定排版（`w-full`），严禁出现先过冲再回跳或内容跟随挤压重排。
+- 动态出现的校验报错、状态提示、骨架屏，或左右切换标签/视图模式导致的内容高度变化（Dynamic Height Transition），必须使用 `OpticalCollapse`（`.optical-collapse` + `ResizeObserver` 测高过渡 + `0.55 → 1` 轻交叉淡入或 `slide` 视图切入）平滑形变；展开/收起期间内层必须保持全宽稳定排版（`w-full`），且**外层容器禁止对 `<OpticalCollapse>` 施加 `space-y-*` / `gap-*`**（间距必须写在内部 `pt-*` 中随高度归零），严禁出现展开无动画、过冲回跳或折叠末尾残余空行跳变。
 - `bindDelegatedPrismSpotlights()` 全局委托一次即可；分段器 `initOpticalSegmentedControl()` 已具备 `WeakMap` 幂等保护，禁止在普通点击回调里反复全量重初始化。
 
 ---
