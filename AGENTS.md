@@ -11,7 +11,7 @@
 - **样式与框架适配**：
   - Tailwind v4：`src/core/tailwind-theme.css`（映射 `bg-canvas` / `bg-surface-1..3` / `text-ink-*` / `border-divider`）。
   - Tailwind v3：`src/core/tailwind-v3-preset.ts`。
-  - React / Next.js：`src/react/`（`OpticalProvider`、`OpticalCollapse`、`OpticalSegmentedControl`、`OpticalScrollArea`、`useOpticalConfig`、`usePrismSpotlight`）。
+  - React / Next.js：`src/react/`（`OpticalProvider`、`OpticalCollapse`、`OpticalSegmentedControl`、`OpticalSelect`、`OpticalScrollArea`、`useOpticalConfig`、`usePrismSpotlight`）。
 - **严禁直接编辑编译产物或备份目录**：不要修改 `dist/`、`dist-standalone/`、`.tmp-standalone-*/`、`milestone/`；所有改动必须在 `src/` 或 `preview/` 中完成并重新构建。
 
 ---
@@ -37,6 +37,8 @@
 | 胶囊按钮交互（`.optical-btn-*`） | 仅靠实色悬停明度变化与按压缩放表达层级反馈 | 给小尺寸 `rounded-full` 按钮叠加 `.optical-prism`（聚光灯直径过大导致 360° 全亮、半圆端显细） |
 | 折叠卡片内嵌详情区与持久操作按钮（如应用/撤回） | 内嵌摘要/日志/Diff 灰框（`bg-surface-2`）仅承载内容；卡片级底部操作栏留在外层卡片原生底色（`bg-surface-1`）上；持久操作按钮优先保持原位锚定，若展开后需移至卡片右下角，须用单一 DOM 节点配合 `.optical-spatial-dock` 与 `OpticalCollapse` 同步 `0.34s var(--opt-ease)` 连续位移 | 把卡片底部操作按钮塞进内嵌 `bg-surface-2` 灰框内部，或在展开/收起时卸载顶部按钮并在底部瞬移重挂 |
 | 文本输入框聚焦（`input` / `textarea`） | 靠实色色阶抬升（`focus:bg-surface-2` / `focus-within:bg-surface-3`）+ `.optical-prism.prism-focus-within` 1px 流光表达聚焦 | 给文本输入框或其容器加 `focus-visible:outline` / `outline-offset-2`（文本输入框点击即触发 `:focus-visible`，会套出双层亮白外框） |
+| 下拉选择 / 组合框 / 锚定浮层 | React 使用 `OpticalSelect`（`createPortal` 到 `document.body` + `.optical-popover`，基于 `getBoundingClientRect()` 测量锚定位置，打开态由测量完成后的 `data-open` 门控，关闭时保留坐标淡出）；或无障碍原语配合 `.optical-popover`（`--opt-z-popover: 85`，仅过渡 `opacity` / `transform`） | 原生裸 `<select>` 控件；在动态定位的 `fixed` / `absolute` 浮层上使用 `transition-all` 或过渡 `top` / `left` / `width` 导致菜单从 `(0,0)` 或旧坐标飞入 |
+| 工具栏横向条件显隐控件 | `.optical-collapse-x` + `.optical-collapse-x-inner`（`grid-template-columns: 0fr → 1fr` 零间隙横向展开，`0.3s var(--opt-ease)` 与 `.optical-seg-indicator` 同步；间距写在内部 `pl-*`，收起态 `pointer-events: none` 且对内部控件施加 `inert`） | 条件硬挂载/卸载把相邻右对齐 `.optical-seg-group` 挤开瞬移；对横向折叠外层施加 `gap-*` 或使用 `transition-all` |
 | 桌面端主容器宽度 | 默认 `max-w-7xl mx-auto px-4 sm:px-8`（移动端自适应） | 过窄的 `max-w-4xl` / `max-w-5xl` 浪费宽屏空间 |
 
 ### 2.3 零布局抖动（Zero-CLS）要求
@@ -60,6 +62,9 @@
 3. **LightningCSS / Tailwind v4 编译顺序**
    - `-webkit-backdrop-filter`、`-webkit-mask`、`-webkit-mask-clip` 必须始终写在对应无前缀标准属性之前。
    - 涉及 `data-optical-reduced="true"` 或 `prefers-reduced-motion: reduce` 的降级规则，须核对选择器权重能否覆盖高权重组件类（如 `.optical-toast-item.optical-liquid-glass`）。
+4. **禁止对浮层过渡定位坐标（坐标飞行陷阱）**
+   - 动态锚定的 `fixed` / `absolute` 浮层（下拉菜单、组合框、气泡卡片）严禁对 `top`、`left`、`width` 或 `all` 声明过渡（含 `transition-all`）：浏览器会从 `(0,0)` 或上次残留坐标逐帧插值，产生菜单飞出 / 错位。
+   - 统一使用 `.optical-popover` + `data-open`：仅在测得锚定矩形（`useLayoutEffect` + `getBoundingClientRect()`）后才置 `data-open="true"`，过渡仅限 `opacity` 与 `transform`；关闭淡出期间必须保留上次坐标（不可清零回 `(0,0)`），并对隐藏态设置 `inert`。
 
 ---
 

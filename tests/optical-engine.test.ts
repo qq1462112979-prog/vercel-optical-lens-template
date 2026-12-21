@@ -1,4 +1,35 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+function resetTestStorage() {
+  try {
+    if (window.localStorage) {
+      window.localStorage.clear();
+      return;
+    }
+  } catch {
+    // Fall through to in-memory storage when jsdom's Storage is unavailable.
+  }
+  const store = new Map<string, string>();
+  Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, String(value));
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+      clear: () => store.clear(),
+      key: (index: number) => Array.from(store.keys())[index] ?? null,
+      get length() {
+        return store.size;
+      },
+    },
+  });
+}
 import {
   initOpticalEngine,
   getOpticalConfig,
@@ -23,7 +54,7 @@ describe('Optical Lens Runtime Engine v3.0', () => {
     document.documentElement.removeAttribute('data-optical-reduced');
     document.documentElement.classList.remove('supports-svg-refract');
     document.body.innerHTML = '';
-    window.localStorage.clear();
+    resetTestStorage();
   });
 
   it('sanitizes invalid config values from untrusted storage', () => {
@@ -231,6 +262,105 @@ describe('Optical Lens Runtime Engine v3.0', () => {
     expect(ctrl3).not.toBeNull();
     expect(ctrl3).not.toBe(ctrl);
     ctrl3?.destroy();
+  });
+
+  it('defines anchored popover and zero-gap horizontal disclosure primitives safely', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/core/optical-tokens.css'), 'utf8');
+    const preview = readFileSync(resolve(process.cwd(), 'preview/component-kit.html'), 'utf8');
+
+    expect(css).toMatch(/--opt-z-palette:\s*80;\s*\n\s*--opt-z-popover:\s*85;\s*\n\s*--opt-z-toast:\s*90;/);
+
+    const popoverRule = css.match(/\.optical-popover\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(popoverRule).toContain('position: fixed');
+    expect(popoverRule).toContain('z-index: var(--opt-z-popover)');
+    expect(popoverRule).toContain('background-color: var(--opt-surface-2)');
+    expect(popoverRule).toContain('box-shadow: var(--opt-toast-shadow)');
+    expect(popoverRule).toMatch(/transition:[\s\S]*opacity 0\.18s[\s\S]*transform 0\.18s/);
+    expect(popoverRule).not.toMatch(/\b(top|left|width|all)\s*:/);
+    expect(popoverRule).not.toMatch(/transition:[^;]*(top|left|width|all)\b/);
+
+    expect(css).toMatch(/\.optical-collapse-x\s*\{[\s\S]*grid-template-columns:\s*0fr;/);
+    expect(css).toMatch(/\.optical-collapse-x\[data-open="true"\]\s*\{[\s\S]*grid-template-columns:\s*1fr;/);
+    expect(css).toMatch(/\.optical-collapse-x-inner\s*\{[\s\S]*min-width:\s*0;[\s\S]*overflow:\s*hidden;[\s\S]*white-space:\s*nowrap;/);
+    expect(css).toMatch(
+      /html\[data-optical-reduced="true"\] \.optical-collapse-x,[\s\S]*html\[data-optical-reduced="true"\] \.optical-collapse-x-inner,[\s\S]*html\[data-optical-reduced="true"\] \.optical-popover,/
+    );
+
+    expect(preview).not.toContain('transition-all');
+  });
+
+  it('exports OpticalSelect and anchors its portal menu without coordinate transitions', async () => {
+    const reactExports = await import('../src/react/index');
+    expect(typeof reactExports.OpticalSelect).toBe('function');
+
+    const source = readFileSync(resolve(process.cwd(), 'src/react/OpticalSelect.tsx'), 'utf8');
+    expect(source).toContain("'use client';");
+    expect(source).toContain('createPortal(');
+    expect(source).toContain('getBoundingClientRect()');
+    expect(source).not.toMatch(/<select\b/);
+    expect(source).not.toContain('transition-all');
+  });
+
+  it('mounts OpticalSelect menu as a measured portal listbox and preserves coords on close', async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const { act, createElement } = await import('react');
+    const { createRoot } = await import('react-dom/client');
+    const { OpticalSelect } = await import('../src/react/index');
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const onChange = vi.fn();
+
+    await act(async () => {
+      root.render(
+        createElement(OpticalSelect, {
+          options: [
+            { value: 'all', label: 'All' },
+            { value: 'ready', label: 'Ready' },
+          ],
+          value: '',
+          onChange,
+          ariaLabel: 'Status',
+          placeholder: 'Pick status',
+        })
+      );
+    });
+
+    const trigger = container.querySelector('[role="combobox"]') as HTMLButtonElement | null;
+    expect(trigger).not.toBeNull();
+    expect(trigger?.getAttribute('aria-haspopup')).toBe('listbox');
+    expect(trigger?.getAttribute('aria-expanded')).toBe('false');
+
+    await act(async () => {
+      trigger?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    const listbox = document.body.querySelector('[role="listbox"]') as HTMLDivElement | null;
+    expect(listbox).not.toBeNull();
+    expect(listbox?.classList.contains('optical-popover')).toBe(true);
+    expect(listbox?.getAttribute('data-open')).toBe('true');
+    expect(listbox?.inert).toBe(false);
+    expect(trigger?.getAttribute('aria-expanded')).toBe('true');
+
+    await act(async () => {
+      trigger?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    });
+    const secondOption = listbox?.querySelectorAll('[role="option"]')[1];
+    expect(trigger?.getAttribute('aria-activedescendant')).toBe(secondOption?.id);
+
+    await act(async () => {
+      trigger?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(onChange).toHaveBeenCalledWith('ready');
+    expect(listbox?.getAttribute('data-open')).toBe('false');
+    expect(listbox?.inert).toBe(true);
+    // Coordinates stay at the last measured anchor during fade-out (never jump to 0,0).
+    expect(listbox?.style.top).not.toBe('0px');
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
   });
 
   it('syncs stepless optical slider progress ratio idempotently and cleans up', () => {
