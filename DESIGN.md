@@ -6,7 +6,7 @@
 
 Vercel × Optical Lens combines **ultra-minimalist developer-tool precision** with **physical camera-lens optics**:
 - **Restrained Tonal Hierarchy**: Primary surfaces are 100% opaque solid tones separated by subtle luminance steps (`canvas` -> `surface-1` -> `surface-2` -> `surface-3`) rather than heavy borders or noisy drop shadows.
-- **Selective Optical Refraction**: Chromatic prism dispersion and liquid-glass refraction are strictly reserved for **high-intent focal states** (cursor hover spotlights, active input frames, floating toasts, command palettes). Never flood static content with rainbow borders.
+- **Selective Optical Refraction**: Chromatic prism dispersion and liquid-glass refraction are strictly reserved for **high-intent focal states** (cursor hover spotlights, active input frames, floating toasts, command palettes). Never flood static content with rainbow borders. A pure-CSS **Dual-Clock Phase-Decoupled Tri-Primary Spectral Engine** drives all prism light from independent time-driven clocks (no JS frame loop), and all four themes share full multi-chromatic Tri-Primary Continuous Spectral Gamut parity aligned with each theme's 3-beam Hero prism.
 - **4D Orthogonal Control Model**: Four independent HTML attributes on `<html>` control the entire visual system without conflicting:
   1. `data-theme`: `oled` (Pure OLED Black) | `white` (Daylight Optical White) | `deep-cyan` (Abyssal Deep Cyan-Blue) | `eclipse-red` (Solar Eclipse Red)
   2. `data-prism`: `on` (Chromatic Spectrum) | `apo` (Apochromatic Monochrome — zero color dispersion, crisp monochrome hover spotlight & restrained directional monochrome arcs with zero static box perimeter)
@@ -18,6 +18,13 @@ Vercel × Optical Lens combines **ultra-minimalist developer-tool precision** wi
 ## 2. Color Palette & Roles
 
 All text tiers and semantic status colors are calibrated for **WCAG 2.1 AA (≥ 4.5:1 normal text contrast)** against their respective surface levels.
+
+**Tri-Primary Continuous Spectral Gamut Parity**: Every theme defines the full `--opt-prism-c1`..`--opt-prism-c6` chromatic ladder aligned with its 3-beam Hero prism, so prism optics remain multi-chromatic in all four themes:
+- `oled`: Electric Cyan ↔ Ultraviolet Violet ↔ Neon Magenta (full 360° optical loop via Emerald / Ice Blue)
+- `white`: Deep Lake Cyan ↔ Deep Indigo Violet ↔ Deep Crimson (high-chroma light-surface optical loop)
+- `deep-cyan`: Aurora Indigo Violet ↔ Ice Cyan ↔ Deep-Sea Emerald (bounded cool aurora harmonic loop)
+- `eclipse-red`: Nebula Magenta-Plum ↔ Eclipse Crimson ↔ Corona Amber-Gold (bounded warm eclipse harmonic loop)
+- `data-prism="apo"` remains strictly pure monochrome (zero dispersion).
 
 ### Theme 1: OLED Pure Black (`data-theme="oled"`, Default)
 - **Pure Void Canvas** (`--opt-canvas`): `#000000` — Primary page background
@@ -95,8 +102,9 @@ Inspired by a total solar eclipse: pitch-dark obsidian surfaces with only a whis
 ## 5. Component Stylings
 
 - **Prism Containers (`.optical-prism`)**:
-  - `::before` renders a **1px flush cursor spotlight** by placing radial-gradients directly in `background-image` (`background-origin/clip: border-box; background-repeat: no-repeat`) over a `border: 1px solid transparent` + 2-layer `padding-box` XOR `no-clip` mask — never a 3-layer `mask-composite` and never `padding: 1px + content-box`. Using `border: 1px` aligns with Blink's border-width snapping at fractional DPI (preventing 150% scaling from inflating straight edges to 2px while curves stay ~1px), `no-clip` ensures the outer rounded corner is anti-aliased once by `border-radius: inherit` rather than squared to `alpha^2`, and zero pigment outside the spotlight radius prevents distant corner halos. Strictly gated to `@media (hover: hover) and (pointer: fine)`.
-  - `::after` renders optional ambient breathing flow (`data-ambient="on"` — chromatic conic arcs in standard mode, or pure monochrome directional arcs in `data-prism="apo"` with zero static box borders), or a high-priority **1px semantic danger rim** (`[data-invalid="true"]`) that always overrides APO and ambient settings.
+  - `::before` renders a **1px flush cursor spotlight** driven by independent time-driven clocks (`--prism-hover-orbit` 11s wide 4-lobe orbiting dispersive radial-gradient spotlight + `--prism-s1..s5` 8.5s spectral loop + `--prism-breath` 4.4s) by placing radial-gradients directly in `background-image` (`background-origin/clip: border-box; background-repeat: no-repeat`) over a `border: 1px solid transparent` + 2-layer `padding-box` XOR `no-clip` mask — never a 3-layer `mask-composite` and never `padding: 1px + content-box`. Using `border: 1px` aligns with Blink's border-width snapping at fractional DPI (preventing 150% scaling from inflating straight edges to 2px while curves stay ~1px), `no-clip` ensures the outer rounded corner is anti-aliased once by `border-radius: inherit` rather than squared to `alpha^2`, and zero pigment outside the spotlight radius prevents distant corner halos. Strictly gated to `@media (hover: hover) and (pointer: fine)`.
+  - `::after` renders optional ambient flow (`data-ambient="on"`) as a **dual-clock phase-decoupled conic-gradient** (`--prism-angle` 9.5s aperture orbit coprime to the `--prism-s1..s5` 6-stage spectral cycle 15s + `--prism-breath` 5.4s) so hue continuously morphs along the traveling optical arcs — chromatic arcs in standard mode, or pure monochrome directional arcs in `data-prism="apo"` with zero static box borders — while a high-priority **1px semantic danger rim** (`[data-invalid="true"]`) always overrides APO and ambient settings.
+  - Reduced-motion fallback: static `--prism-s1..s5` defaults keep the multi-chromatic theme prism visible without animation under `prefers-reduced-motion` / `data-optical-reduced="true"`.
   - Dialog liquid glass surfaces (`.optical-dialog.optical-liquid-glass`) use a **155° directional 1px refraction rim** (`--opt-glass-rim`, 2-layer border mask) instead of uniform `inset` wireframe outlines; floating toasts (`.optical-toast-item`) suppress this rim to stay strictly 0px borderless in resting state.
   - **Rule**: Never put `overflow: hidden` directly on `.optical-prism` if children need outer focus outlines; keep `border-radius` consistent across parent and pseudo-elements.
 - **Segmented Controls (`.optical-seg-group`) vs File Tabs (`.optical-file-tab`)**:

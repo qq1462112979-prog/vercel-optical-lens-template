@@ -793,6 +793,7 @@ function deriveCustomTokens(seed: typeof customState): Record<string, string> {
   const prismC3 = hslToRgb(ah + 145, Math.min(as + 0.06, 0.88), isDark ? 0.64 : 0.46);
   const prismC4 = hslToRgb(ah - 38, Math.min(as + 0.1, 0.92), isDark ? 0.65 : 0.48);
   const prismC5 = hslToRgb(ah + 210, Math.min(as + 0.05, 0.84), isDark ? 0.66 : 0.44);
+  const prismC6 = hslToRgb(ah + 175, Math.min(as + 0.07, 0.90), isDark ? 0.70 : 0.46);
   const caIntensityVal = customCaIntensity !== null
     ? Number.parseFloat(customCaIntensity).toFixed(2)
     : (isDark ? '0.90' : '0.96');
@@ -878,6 +879,7 @@ function deriveCustomTokens(seed: typeof customState): Record<string, string> {
     '--opt-prism-c3': rgbaStr(prismC3, 0.86),
     '--opt-prism-c4': rgbaStr(prismC4, 0.88),
     '--opt-prism-c5': rgbaStr(prismC5, 0.80),
+    '--opt-prism-c6': rgbaStr(prismC6, 0.88),
     '--opt-ca-cyan': rgbaStr(prismC1, 0.48),
     '--opt-ca-red': rgbaStr(prismC4, 0.46),
     '--opt-ca-intensity': caIntensityVal,
