@@ -994,9 +994,9 @@
     --prism-s4: var(--opt-prism-c4);
     --prism-s5: var(--opt-prism-c5);
     background-image:
-      radial-gradient(132px circle at calc(var(--mx, -999px) + cos(var(--prism-hover-orbit)) * 38px) calc(var(--my, -999px) + sin(var(--prism-hover-orbit)) * 22px), var(--prism-s1) 0%, transparent 66%),
-      radial-gradient(132px circle at calc(var(--mx, -999px) + cos(var(--prism-hover-orbit) + 120deg) * 38px) calc(var(--my, -999px) + sin(var(--prism-hover-orbit) + 120deg) * 22px), var(--prism-s3) 0%, transparent 66%),
-      radial-gradient(132px circle at calc(var(--mx, -999px) + cos(var(--prism-hover-orbit) + 240deg) * 38px) calc(var(--my, -999px) + sin(var(--prism-hover-orbit) + 240deg) * 22px), var(--prism-s5) 0%, transparent 66%),
+      radial-gradient(132px circle at calc(var(--mx, -999px) + cos(var(--prism-hover-orbit) + var(--prism-spatial-angle, 0deg)) * 38px) calc(var(--my, -999px) + sin(var(--prism-hover-orbit) + var(--prism-spatial-angle, 0deg)) * 22px), var(--prism-s1) 0%, transparent 66%),
+      radial-gradient(132px circle at calc(var(--mx, -999px) + cos(var(--prism-hover-orbit) + var(--prism-spatial-angle, 0deg) + 120deg) * 38px) calc(var(--my, -999px) + sin(var(--prism-hover-orbit) + var(--prism-spatial-angle, 0deg) + 120deg) * 22px), var(--prism-s3) 0%, transparent 66%),
+      radial-gradient(132px circle at calc(var(--mx, -999px) + cos(var(--prism-hover-orbit) + var(--prism-spatial-angle, 0deg) + 240deg) * 38px) calc(var(--my, -999px) + sin(var(--prism-hover-orbit) + var(--prism-spatial-angle, 0deg) + 240deg) * 22px), var(--prism-s5) 0%, transparent 66%),
       radial-gradient(146px circle at var(--mx, -999px) var(--my, -999px), var(--prism-s2) 0%, transparent 68%);
     background-origin: border-box;
     background-clip: border-box;
@@ -1059,8 +1059,8 @@
       visibility: visible;
       opacity: clamp(0, calc(var(--opt-ca-intensity) * var(--prism-breath)), 1);
       animation:
-        optical-prism-hover-orbit 11s linear infinite,
-        optical-prism-spectrum 8.5s linear infinite,
+        optical-prism-hover-orbit 14s linear infinite,
+        optical-prism-spectrum 10s linear infinite,
         optical-prism-breathe 4.4s ease-in-out infinite;
       transition: opacity 0.22s ease, visibility 0s linear 0s;
     }

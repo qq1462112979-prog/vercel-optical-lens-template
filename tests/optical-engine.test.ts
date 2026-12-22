@@ -38,6 +38,8 @@ import {
   sanitizeOpticalConfig,
   setViewportOverlayState,
   getOpticalInitScript,
+  bindPrismSpotlight,
+  resetPrismSpotlight,
   bindDelegatedPrismSpotlights,
   createToastStackController,
   initOpticalSegmentedControl,
@@ -230,6 +232,39 @@ describe('Optical Lens Runtime Engine v3.0', () => {
     const cleanup = bindDelegatedPrismSpotlights();
     expect(typeof cleanup).toBe('function');
     cleanup();
+  });
+
+  it('couples prism spotlight dispersion angle to normalized pointer position and resets it', () => {
+    const host = document.createElement('div');
+    host.className = 'optical-prism prism-hover';
+    document.body.appendChild(host);
+    host.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+
+    const rafQueue: FrameRequestCallback[] = [];
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    });
+
+    const cleanup = bindPrismSpotlight(host);
+    host.dispatchEvent(
+      Object.assign(new Event('pointermove'), { clientX: 150, clientY: 50, pointerType: 'mouse' })
+    );
+    expect(rafQueue).toHaveLength(1);
+    rafQueue[0]?.(0);
+    // nx=0.75, ny=0.5 -> (0.25 * 240) + 0 = 60deg
+    expect(host.style.getPropertyValue('--mx')).toBe('150.0px');
+    expect(host.style.getPropertyValue('--my')).toBe('50.0px');
+    expect(host.style.getPropertyValue('--prism-spatial-angle')).toBe('60.0deg');
+
+    resetPrismSpotlight(host);
+    expect(host.style.getPropertyValue('--mx')).toBe('-999px');
+    expect(host.style.getPropertyValue('--my')).toBe('-999px');
+    expect(host.style.getPropertyValue('--prism-spatial-angle')).toBe('');
+
+    cleanup();
+    rafSpy.mockRestore();
   });
 
   it('mounts gliding segmented indicator pill and cleans up cleanly', () => {

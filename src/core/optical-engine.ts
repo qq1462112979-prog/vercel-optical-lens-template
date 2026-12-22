@@ -409,9 +409,22 @@ function isFinePointerEvent(e: PointerEvent): boolean {
   return e.pointerType !== 'touch';
 }
 
+function applyPrismSpotlightVars(el: HTMLElement, clientX: number, clientY: number): void {
+  const rect = el.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+  const nx = rect.width > 0 ? Math.max(0, Math.min(1, x / rect.width)) : 0.5;
+  const ny = rect.height > 0 ? Math.max(0, Math.min(1, y / rect.height)) : 0.5;
+  const spatialDeg = (nx - 0.5) * 240 + (ny - 0.5) * 90;
+  el.style.setProperty('--mx', `${x.toFixed(1)}px`);
+  el.style.setProperty('--my', `${y.toFixed(1)}px`);
+  el.style.setProperty('--prism-spatial-angle', `${spatialDeg.toFixed(1)}deg`);
+}
+
 /**
- * Binds rAF-throttled pointer tracking (`--mx`, `--my`) to an `.optical-prism.prism-hover` element.
- * Ignores touch pointers dynamically so 2-in-1 devices hot-plugging a mouse work seamlessly.
+ * Binds rAF-throttled pointer tracking (`--mx`, `--my`, `--prism-spatial-angle`)
+ * to an `.optical-prism.prism-hover` element. Ignores touch pointers dynamically
+ * so 2-in-1 devices hot-plugging a mouse work seamlessly.
  */
 export function bindPrismSpotlight(el: HTMLElement): () => void {
   if (!isBrowser()) return () => {};
@@ -422,9 +435,7 @@ export function bindPrismSpotlight(el: HTMLElement): () => void {
 
   const flush = () => {
     rafId = null;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty('--mx', `${(lastX - rect.left).toFixed(1)}px`);
-    el.style.setProperty('--my', `${(lastY - rect.top).toFixed(1)}px`);
+    applyPrismSpotlightVars(el, lastX, lastY);
   };
 
   const onPointer = (e: PointerEvent) => {
@@ -453,6 +464,7 @@ export function resetPrismSpotlight(el: HTMLElement | null): void {
   if (!el) return;
   el.style.setProperty('--mx', '-999px');
   el.style.setProperty('--my', '-999px');
+  el.style.removeProperty('--prism-spatial-angle');
 }
 
 /**
@@ -473,9 +485,7 @@ export function bindDelegatedPrismSpotlights(
   const flush = () => {
     rafId = null;
     if (!pendingHost) return;
-    const rect = pendingHost.getBoundingClientRect();
-    pendingHost.style.setProperty('--mx', `${(lastX - rect.left).toFixed(1)}px`);
-    pendingHost.style.setProperty('--my', `${(lastY - rect.top).toFixed(1)}px`);
+    applyPrismSpotlightVars(pendingHost, lastX, lastY);
     pendingHost = null;
   };
 
